@@ -83,7 +83,14 @@ jobs:
         run: |
           set +e
           ls -la /tmp/build.log /tmp/build-tail.txt > /tmp/diag.txt 2>&1
-          if [ -f /tmp/build.log ]; then tail -c 14000 /tmp/build.log > /tmp/issue-body.txt; else echo "TIDAK ADA /tmp/build.log" > /tmp/issue-body.txt; fi
+          if [ -f /tmp/build.log ]; then
+            {
+              echo "=== ERROR LINES ==="
+              grep -E "^e: " /tmp/build.log | head -60
+              echo "=== TAIL ==="
+              tail -c 8000 /tmp/build.log
+            } > /tmp/issue-body.txt
+          else echo "TIDAK ADA /tmp/build.log" > /tmp/issue-body.txt; fi
           {
             echo "## Build gagal (run ${{ github.run_id }}, commit ${GITHUB_SHA})"
             echo '```'
