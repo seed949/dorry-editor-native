@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/ratio" />
+
+        <Spinner
+            android:id="@+id/spRatio"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/resolution" />
+
+        <Spinner
+            android:id="@+id/spRes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            android:id="@+id/tvWarn4k"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/warn_4k"
+            android:visibility="gone" />
+
+        <CheckBox
+            android:id="@+id/cbFade"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/fade_black" />
+
+        <Button
+            android:id="@+id/btnExport"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/export_mp4" />
+
+        <Button
+            android:id="@+id/btnCancelExport"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/cancel"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/pbExport"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:max="100"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvExportProgress"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            android:id="@+id/tvExportStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+
+        <Button
+            android:id="@+id/btnSaveDownloads"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/save_to_download"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/btnPlayResult"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/play_result"
+            android:visibility="gone" />
+    </LinearLayout>
+</ScrollView>

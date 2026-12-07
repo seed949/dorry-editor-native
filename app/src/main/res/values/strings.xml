@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dorry Editor</string>
+
+    <string name="tab_clip">Klip</string>
+    <string name="tab_text">Teks</string>
+    <string name="tab_overlay">Overlay</string>
+    <string name="tab_audio">Audio</string>
+    <string name="tab_export">Export</string>
+
+    <string name="add_video">Tambah Video</string>
+    <string name="add_photo">Tambah Foto</string>
+    <string name="add_text">Tambah Teks</string>
+    <string name="add_overlay_image">Tambah Gambar</string>
+    <string name="add_overlay_video">Tambah Video Overlay</string>
+    <string name="add_music">Tambah Musik</string>
+    <string name="record_voiceover">Rekam Voiceover</string>
+    <string name="stop_record">Berhenti Rekam</string>
+
+    <string name="edit">Edit</string>
+    <string name="delete">Hapus</string>
+    <string name="save_changes">Simpan Perubahan</string>
+    <string name="split_at_playhead">Split di playhead</string>
+    <string name="move_up">Naik</string>
+    <string name="move_down">Turun</string>
+    <string name="delete_clip">Hapus klip</string>
+    <string name="edit_clip">Edit Klip</string>
+    <string name="edit_text">Edit Teks</string>
+    <string name="edit_overlay">Edit Overlay</string>
+    <string name="edit_track">Edit Trek</string>
+
+    <string name="trim_start">Trim awal (detik)</string>
+    <string name="trim_end">Trim akhir (detik)</string>
+    <string name="photo_duration">Durasi foto (detik)</string>
+    <string name="speed">Kecepatan</string>
+    <string name="volume">Volume</string>
+    <string name="brightness">Kecerahan</string>
+    <string name="contrast">Kontras</string>
+    <string name="saturation">Saturasi</string>
+    <string name="temperature">Temperatur</string>
+    <string name="transition">Transisi ke klip berikut</string>
+    <string name="transition_cut">Potong</string>
+    <string name="transition_fade">Hitam</string>
+    <string name="transition_dissolve">Dissolve</string>
+    <string name="reverse">Reverse</string>
+    <string name="freeze">Freeze</string>
+    <string name="freeze_duration">Durasi freeze (detik)</string>
+    <string name="blur_bg">Blur background</string>
+    <string name="kenburns">Ken Burns</string>
+    <string name="kenburns_none">Tidak ada</string>
+    <string name="kenburns_in">Zoom masuk</string>
+    <string name="kenburns_out">Zoom keluar</string>
+
+    <string name="text_content">Isi teks</string>
+    <string name="start_sec">Mulai (detik)</string>
+    <string name="end_sec">Selesai (detik)</string>
+    <string name="position">Posisi</string>
+    <string name="pos_bottom">Bawah</string>
+    <string name="pos_center">Tengah</string>
+    <string name="pos_top">Atas</string>
+    <string name="font_size">Ukuran (%)</string>
+    <string name="color">Warna</string>
+    <string name="color_white">Putih</string>
+    <string name="color_yellow">Kuning</string>
+    <string name="color_red">Merah</string>
+    <string name="color_green">Hijau</string>
+    <string name="color_cyan">Cyan</string>
+    <string name="color_black">Hitam</string>
+    <string name="keyframe">Keyframe</string>
+
+    <string name="pos_x">X (%)</string>
+    <string name="pos_y">Y (%)</string>
+    <string name="width_pct">Lebar (%)</string>
+    <string name="opacity">Opacity</string>
+    <string name="chroma_key">Chroma key</string>
+    <string name="chroma_green">Hijau 0x00FF00</string>
+    <string name="chroma_blue">Biru 0x0000FF</string>
+    <string name="chroma_red">Merah 0xFF0000</string>
+    <string name="similarity">Similarity</string>
+    <string name="blend">Blend</string>
+    <string name="scale">Skala</string>
+    <string name="rotation">Rotasi</string>
+
+    <string name="fade_in">Fade in (detik)</string>
+    <string name="fade_out">Fade out (detik)</string>
+    <string name="kind_music">Musik</string>
+    <string name="kind_voiceover">Voiceover</string>
+
+    <string name="ratio">Rasio</string>
+    <string name="resolution">Resolusi</string>
+    <string name="warn_4k">4K berat, pakai preset tercepat</string>
+    <string name="fade_black">Fade hitam awal/akhir</string>
+    <string name="export_mp4">Export MP4</string>
+    <string name="cancel">Batal</string>
+    <string name="save_to_download">Simpan ke Download</string>
+    <string name="play_result">Putar Hasil</string>
+
+    <string name="no_clip_selected">Belum ada klip dipilih</string>
+    <string name="no_text_selected">Belum ada teks dipilih</string>
+    <string name="no_overlay_selected">Belum ada overlay dipilih</string>
+    <string name="no_track_selected">Belum ada trek dipilih</string>
+    <string name="empty_clips">Belum ada klip. Tambah video atau foto dulu.</string>
+    <string name="empty_texts">Belum ada teks.</string>
+    <string name="empty_overlays">Belum ada overlay.</string>
+    <string name="empty_music">Belum ada musik atau voiceover.</string>
+
+    <string name="toast_import_failed">Gagal mengimpor media</string>
+    <string name="toast_no_clip_split">Pindah playhead ke tengah klip dulu</string>
+    <string name="toast_image_no_split">Foto tidak bisa di-split</string>
+    <string name="toast_freeze_no_split">Klip freeze tidak bisa di-split</string>
+    <string name="toast_record_failed">Gagal mulai merekam</string>
+    <string name="toast_record_denied">Izin mikrofon ditolak</string>
+    <string name="toast_record_saved">Voiceover tersimpan</string>
+    <string name="toast_record_empty">Rekaman kosong, tidak disimpan</string>
+    <string name="toast_export_done">Export selesai</string>
+    <string name="toast_export_failed">Export gagal</string>
+    <string name="toast_saved_download">Tersimpan ke Download/DorryEditor</string>
+    <string name="toast_save_failed">Gagal menyimpan ke Download</string>
+    <string name="toast_no_export_file">Belum ada hasil export</string>
+    <string name="toast_select_clip_first">Pilih klip dulu</string>
+</resources>
