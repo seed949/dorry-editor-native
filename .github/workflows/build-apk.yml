@@ -52,14 +52,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          chmod +x gradlew
           set +e
+          chmod +x gradlew
           ./gradlew assembleDebug --console=plain --stacktrace > /tmp/build.log 2>&1
           CODE=$?
-          set -e
           echo "Gradle exit code: $CODE"
           if [ "$CODE" -ne 0 ]; then
-            tail -c 15000 /tmp/build.log > /tmp/build-tail.txt
+            tail -c 15000 /tmp/build.log > /tmp/build-tail.txt || echo "tail gagal" > /tmp/build-tail.txt
             {
               echo "## Build gagal — ekor log Gradle"
               echo '```'
@@ -82,7 +81,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ls -la /tmp/build.log /tmp/build-tail.txt 2>&1 | tee /tmp/diag.txt
+          set +e
+          ls -la /tmp/build.log /tmp/build-tail.txt > /tmp/diag.txt 2>&1
           if [ -f /tmp/build.log ]; then tail -c 14000 /tmp/build.log > /tmp/issue-body.txt; else echo "TIDAK ADA /tmp/build.log" > /tmp/issue-body.txt; fi
           {
             echo "## Build gagal (run ${{ github.run_id }}, commit ${GITHUB_SHA})"
