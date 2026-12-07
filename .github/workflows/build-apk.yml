@@ -1,10 +1,21 @@
-# Build APK debug (Dorry Editor native).
+# Build APK release (Dorry Editor native).
 # Pola dari seed949/muse-multi-hp .github/workflows/build-apk.yml:
 # ubuntu-24.04, JDK 17 Temurin, sdkmanager install platform + build-tools,
-# ./gradlew assembleDebug, apksigner verify. Tanpa NDK (ffmpeg-kit AAR
-# prebuilt), tanpa keystore (build debug auto-signed, bisa di-install).
+# ./gradlew assembleRelease, apksigner verify. Tanpa NDK (ffmpeg-kit AAR
+# prebuilt). Tanda tangan release permanen (keystore CN=Seed9496) dari
+# GitHub Secrets — debug key tiap runner bikin update ditolak Android.
 # Setelah hijau, APK dirilis sebagai GitHub Release v1.0.0-native supaya
 # ada link download publik yang stabil.
+#
+# RIWAYAT VERIFY: run 47829261308 gagal di cek WebView ("GAGAL: referensi
+# WebView ditemukan di dex") padahal apksigner + aapt2 lolos. Penyebab:
+# string "android/webkit/WebView" dibawa dua class library yang tidak
+# pernah dipakai aplikasi: androidx.media3.ui.WebViewSubtitleOutput
+# (media3-ui) dan androidx.core.text.util.LinkifyCompat (core).
+# Perbaikan: (1) media3-ui DIHAPUS — pratinjau memakai SurfaceView mentah
+# + player.setVideoSurfaceView(); (2) R8 aktif di build release sehingga
+# class library tak terpakai (termasuk LinkifyCompat) dibuang dari dex.
+# Cek Verify TIDAK dilonggarkan: tetap tanpa WebView, tanpa INTERNET.
 name: Build APK (Dorry Editor native)
 
 on:
@@ -26,7 +37,7 @@ defaults:
 
 jobs:
   build:
-    name: Build debug APK
+    name: Build release APK
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -48,10 +59,20 @@ jobs:
           "$SDK" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
 
-      - name: Build debug APK
+      - name: Decode release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.DORRY_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > /tmp/dorry-release.keystore
+          echo "DORRY_KEYSTORE_PATH=/tmp/dorry-release.keystore" >> "$GITHUB_ENV"
+          echo "DORRY_KEYSTORE_PASSWORD=${{ secrets.DORRY_KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
+          echo "DORRY_KEY_ALIAS=${{ secrets.DORRY_KEY_ALIAS }}" >> "$GITHUB_ENV"
+          echo "DORRY_KEY_PASSWORD=${{ secrets.DORRY_KEY_PASSWORD }}" >> "$GITHUB_ENV"
+
+      - name: Build release APK
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --console=plain --stacktrace > /tmp/build.log 2>&1
+          ./gradlew assembleRelease --console=plain --stacktrace > /tmp/build.log 2>&1
           echo "Gradle exit code: $?"
 
       - name: Simpan log build saat gagal
@@ -60,7 +81,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set +e
-          ls -la /tmp/build.log /tmp/build-tail.txt > /tmp/diag.txt 2>&1
+          ls -la /tmp/build.log > /tmp/diag.txt 2>&1
           if [ -f /tmp/build.log ]; then
             {
               echo "=== ERROR LINES ==="
@@ -81,18 +102,21 @@ jobs:
       - name: Verify APK (signature + no WebView + no INTERNET)
         run: |
           BT="$ANDROID_HOME/build-tools/36.0.0"
-          APK="app/build/outputs/apk/debug/app-debug.apk"
+          APK="app/build/outputs/apk/release/app-release.apk"
           "$BT/apksigner" verify --verbose "$APK"
+          "$BT/apksigner" verify --print-certs "$APK" | grep -E "SHA-256|Signer #1"
           "$BT/aapt2" dump badging "$APK" | grep -E "package:|sdkVersion|targetSdkVersion"
           # Bukti native: tidak ada referensi WebView di dex mana pun.
           if unzip -p "$APK" 'classes*.dex' | grep -a -q "webkit/WebView"; then
             echo "GAGAL: referensi WebView ditemukan di dex"
+            unzip -p "$APK" 'classes*.dex' | grep -a -o ".\{0,60\}webkit/WebView.\{0,40\}" | sort -u | head -10
             exit 1
           fi
           echo "OK: tidak ada WebView di dex"
           # Bukti offline: tidak ada permission INTERNET di manifest.
           if unzip -p "$APK" AndroidManifest.xml | grep -a -q "android.permission.INTERNET"; then
             echo "GAGAL: permission INTERNET ditemukan di manifest"
+            "$BT/aapt2" dump badging "$APK" | grep -i permission || true
             exit 1
           fi
           echo "OK: tidak ada permission INTERNET"
@@ -100,8 +124,8 @@ jobs:
       - name: Upload the APK
         uses: actions/upload-artifact@v4
         with:
-          name: dorry-editor-native-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: dorry-editor-native-release
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -109,9 +133,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          APK="app/build/outputs/apk/debug/app-debug.apk"
+          APK="app/build/outputs/apk/release/app-release.apk"
           gh release delete "v1.0.0-native" -y || true
           gh release create "v1.0.0-native" \
             --title "Dorry Editor v1.0.0 native" \
-            --notes "Editor video Android NATIVE (Kotlin, tanpa WebView). Import video/foto, timeline trim/split/reorder, teks/subtitle, overlay/PiP + chroma key + keyframe, audio + rekam voiceover, filter warna, transisi, kecepatan, export MP4 720p/1080p/4K. Install menimpa versi lama (tidak ada versi lama — instalasi pertama)." \
+            --notes "Editor video Android NATIVE (Kotlin, tanpa WebView, tanpa INTERNET). Import video/foto, timeline trim/split/reorder, teks/subtitle, overlay/PiP + chroma key + keyframe, audio + rekam voiceover, filter warna, transisi, kecepatan, export MP4 720p/1080p/4K. Ditandatangani release key permanen (CN=Seed9496) — update berikutnya menimpa tanpa uninstall." \
             "$APK"
