@@ -112,9 +112,10 @@ class ProjectManager(private val context: Context) {
             var dur = 0.0
             var audio = false
             try {
-                val info = FFprobeKit.getMediaInformation(mediaFile(fileName).absolutePath)
-                dur = info.duration?.toDoubleOrNull() ?: 0.0
-                audio = info.streams?.any { it.type == "audio" } == true
+                val session = FFprobeKit.getMediaInformation(mediaFile(fileName).absolutePath)
+                val info = session.mediaInformation
+                dur = info?.duration?.toDoubleOrNull() ?: 0.0
+                audio = info?.streams?.any { it.type == "audio" } == true
             } catch (_: Exception) {
             }
             val d = dur; val a = audio

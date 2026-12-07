@@ -8,7 +8,6 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
 import com.arthenica.ffmpegkit.FFmpegKit
-import com.arthenica.ffmpegkit.FFmpegKitConfig
 import com.arthenica.ffmpegkit.FFmpegSession
 import com.arthenica.ffmpegkit.ReturnCode
 import com.dorry.videoeditor.model.ClipType
@@ -110,34 +109,38 @@ class Exporter(private val context: Context) {
 
         val totalMs = (graph.totalDur * 1000).toLong().coerceAtLeast(1L)
 
-        FFmpegKitConfig.enableStatisticsCallback { stats ->
-            val p = ((stats.time * 100) / totalMs).toInt().coerceIn(0, 100)
-            mainHandler.post { onProgress(p) }
-        }
-
-        session = FFmpegKit.executeAsyncWithArguments(argv.toTypedArray()) { s ->
-            FFmpegKitConfig.disableStatisticsCallback()
-            val rc = s.returnCode
-            when {
-                ReturnCode.isSuccess(rc) -> {
-                    mainHandler.post { onProgress(100); onDone(true, outputFile, null) }
+        // Callback statistik per-sesi (bukan global: fork 8.1.7 tidak
+        // punya FFmpegKitConfig.disableStatisticsCallback).
+        session = FFmpegKit.executeWithArgumentsAsync(
+            argv.toTypedArray(),
+            { s ->
+                val rc = s.returnCode
+                when {
+                    ReturnCode.isSuccess(rc) -> {
+                        mainHandler.post { onProgress(100); onDone(true, outputFile, null) }
+                    }
+                    ReturnCode.isCancel(rc) || cancelled -> {
+                        mainHandler.post { onDone(false, null, "Export dibatalkan") }
+                    }
+                    !noAudio -> {
+                        // Fallback: ulangi tanpa jalur audio (pola versi web).
+                        mainHandler.post { onProgress(0) }
+                        runExport(project, manager, noAudio = true, onProgress, onDone)
+                    }
+                    else -> {
+                        val err = s.failStackTrace?.take(500)
+                            ?: s.output?.takeLast(500)
+                            ?: "ffmpeg gagal (kode ${rc?.value})"
+                        mainHandler.post { onDone(false, null, err) }
+                    }
                 }
-                ReturnCode.isCancel(rc) || cancelled -> {
-                    mainHandler.post { onDone(false, null, "Export dibatalkan") }
-                }
-                !noAudio -> {
-                    // Fallback: ulangi tanpa jalur audio (pola versi web).
-                    mainHandler.post { onProgress(0) }
-                    runExport(project, manager, noAudio = true, onProgress, onDone)
-                }
-                else -> {
-                    val err = s.failStackTrace?.take(500)
-                        ?: s.output?.takeLast(500)
-                        ?: "ffmpeg gagal (kode ${rc?.value})"
-                    mainHandler.post { onDone(false, null, err) }
-                }
+            },
+            null,
+            { stats ->
+                val p = ((stats.time * 100) / totalMs).toInt().coerceIn(0, 100)
+                mainHandler.post { onProgress(p) }
             }
-        }
+        )
     }
 
     /**

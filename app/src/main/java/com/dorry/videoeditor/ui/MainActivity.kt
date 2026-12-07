@@ -330,7 +330,7 @@ class MainActivity : AppCompatActivity() {
                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
                 "-pix_fmt", "yuv420p", "-an", "-y", proxy.absolutePath
             )
-            FFmpegKit.executeAsyncWithArguments(args) { s ->
+            FFmpegKit.executeWithArgumentsAsync(args) { s ->
                 val ok = com.arthenica.ffmpegkit.ReturnCode.isSuccess(s.returnCode)
                 if (ok) runOnUiThread { refreshPreview() }
             }
