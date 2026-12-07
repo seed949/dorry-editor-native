@@ -210,10 +210,19 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Kolom track + playhead (playhead menutupi kolom ini saja) -->
+            <!-- Kolom track + playhead (playhead menutupi kolom ini saja).
+                 TINGGI HARUS TETAP 170dp, JANGAN wrap_content: playhead di
+                 dalamnya match_parent — di dalam FrameLayout wrap_content,
+                 anak match_parent diukur setinggi SELURUH ruang yang tersedia,
+                 sehingga kolom ini mengembang ~1 layar penuh, stage preview
+                 (weight=1) tercekik jadi 0 (preview HILANG, v1.1.1) dan
+                 toolbar bawah terdorong keluar layar. 170dp = 68 (video) +
+                 42 (audio 40+margin 2) + 30 (baris audio 28+margin 2) + 30
+                 (baris teks 28+margin 2). Kalau tinggi track berubah, ubah
+                 angka ini juga. -->
             <FrameLayout
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="170dp"
                 android:layout_weight="1">
 
                 <LinearLayout

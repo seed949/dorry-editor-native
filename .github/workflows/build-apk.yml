@@ -4,7 +4,7 @@
 # ./gradlew assembleRelease, apksigner verify. Tanpa NDK (ffmpeg-kit AAR
 # prebuilt). Tanda tangan release permanen (keystore CN=Seed9496) dari
 # GitHub Secrets — debug key tiap runner bikin update ditolak Android.
-# Setelah hijau, APK dirilis sebagai GitHub Release v1.1.1 supaya
+# Setelah hijau, APK dirilis sebagai GitHub Release v1.1.2 supaya
 # ada link download publik yang stabil.
 #
 # RIWAYAT VERIFY: run 47829261308 gagal di cek WebView ("GAGAL: referensi
@@ -129,13 +129,13 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish GitHub Release v1.1.1
+      - name: Publish GitHub Release v1.1.2
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           APK="app/build/outputs/apk/release/app-release.apk"
-          gh release delete "v1.1.1" -y || true
-          gh release create "v1.1.1" \
-            --title "Dorry Editor v1.1.1" \
-            --notes "Perbaikan tata letak ala CapCut (v1.1.1, dari screenshot Seed): preview 9:16 benar — frame vertikal tinggi di tengah stage hitam (letterbox, tanpa stretch); header + toolbar + bottom sheet hormat safe area (tidak lagi menabrak status bar / nav bar); ruler waktu di atas timeline (sentuh untuk scrub) + playhead putih; timeline dengan mini-toolbar Audio/Teks dan baris + Tambahkan audio/teks; toolbar bawah ikon+label dengan fading edge; nama klip tampil bersih (Klip 1, Klip 2) bukan nama file mentah. Fitur tetap sama: editor video Android NATIVE (Kotlin, tanpa WebView, tanpa INTERNET). Import video/foto, timeline trim/split/reorder, teks/subtitle, overlay/PiP + chroma key + keyframe, audio + rekam voiceover, filter warna, transisi, kecepatan, export MP4 720p/1080p/4K. Ditandatangani release key permanen (CN=Seed9496) — update menimpa v1.1.0 tanpa uninstall." \
+          gh release delete "v1.1.2" -y || true
+          gh release create "v1.1.2" \
+            --title "Dorry Editor v1.1.2" \
+            --notes "Perbaikan regresi v1.1.1 (dari screenshot Seed 8 Des 06:03): preview HILANG total dan toolbar bawah tidak kelihatan — penyebab: playhead match_parent di dalam FrameLayout wrap_content membuat kolom timeline mengembang ~1 layar penuh, stage preview (weight=1) tercekik jadi 0 dan toolbar terdorong keluar layar. Perbaikan: tinggi kolom track dikunci 170dp (playhead kini terbatas di dalam timeline), preview 9:16 kembali tampil tinggi di tengah stage hitam, toolbar bawah kembali kelihatan. Fitur tetap sama: editor video Android NATIVE (Kotlin, tanpa WebView, tanpa INTERNET). Import video/foto, timeline trim/split/reorder, teks/subtitle, overlay/PiP + chroma key + keyframe, audio + rekam voiceover, filter warna, transisi, kecepatan, export MP4 720p/1080p/4K. Ditandatangani release key permanen (CN=Seed9496) — update menimpa v1.1.1 tanpa uninstall." \
             "$APK"

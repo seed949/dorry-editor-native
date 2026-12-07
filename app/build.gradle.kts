@@ -11,8 +11,8 @@ android {
         applicationId = "com.dorry.videoeditor"
         minSdk = 30
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.1.1"
+        versionCode = 4
+        versionName = "1.1.2"
         // ffmpeg-kit membawa .so untuk semua ABI; batasi ke yang dipakai HP
         // modern supaya ukuran APK tidak membengkak.
         ndk {
