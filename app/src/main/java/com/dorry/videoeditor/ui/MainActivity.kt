@@ -22,7 +22,7 @@ import androidx.media3.exoplayer.source.ClippingMediaSource
 import androidx.media3.exoplayer.source.ConcatenatingMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
-import androidx.media3.ui.PlayerView
+import android.view.SurfaceView
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.arthenica.ffmpegkit.FFmpegKit
@@ -53,7 +53,11 @@ class MainActivity : AppCompatActivity() {
     var selectedClipIndex: Int = 0
 
     private lateinit var player: ExoPlayer
-    private lateinit var playerView: PlayerView
+    // Pratinjau memakai SurfaceView mentah + ExoPlayer (tanpa media3-ui):
+    // PlayerView membawa WebViewSubtitleOutput (subclass android.webkit.WebView)
+    // sehingga dex mengandung referensi WebView dan melanggar syarat "tanpa WebView".
+    // Playback tetap dikendalikan kode aplikasi sendiri (play/pause/seek).
+    private lateinit var surfaceView: SurfaceView
     private lateinit var subtitleView: TextView
     private lateinit var timelineRecycler: RecyclerView
     private lateinit var timelineAdapter: ClipAdapter
@@ -100,10 +104,10 @@ class MainActivity : AppCompatActivity() {
         exporter = app.exporter
         projectManager.load()
 
-        playerView = findViewById(R.id.player_view)
+        surfaceView = findViewById(R.id.player_view)
         subtitleView = findViewById(R.id.subtitle_overlay)
         player = ExoPlayer.Builder(this).build()
-        playerView.player = player
+        player.setVideoSurfaceView(surfaceView)
 
         timelineRecycler = findViewById(R.id.timeline_recycler)
         timelineRecycler.layoutManager =
