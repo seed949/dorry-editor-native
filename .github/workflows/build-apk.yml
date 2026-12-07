@@ -4,7 +4,7 @@
 # ./gradlew assembleRelease, apksigner verify. Tanpa NDK (ffmpeg-kit AAR
 # prebuilt). Tanda tangan release permanen (keystore CN=Seed9496) dari
 # GitHub Secrets — debug key tiap runner bikin update ditolak Android.
-# Setelah hijau, APK dirilis sebagai GitHub Release v1.0.0-native supaya
+# Setelah hijau, APK dirilis sebagai GitHub Release v1.1.0 supaya
 # ada link download publik yang stabil.
 #
 # RIWAYAT VERIFY: run 47829261308 gagal di cek WebView ("GAGAL: referensi
@@ -129,13 +129,13 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish GitHub Release v1.0.0-native
+      - name: Publish GitHub Release v1.1.0
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           APK="app/build/outputs/apk/release/app-release.apk"
-          gh release delete "v1.0.0-native" -y || true
-          gh release create "v1.0.0-native" \
-            --title "Dorry Editor v1.0.0 native" \
-            --notes "Editor video Android NATIVE (Kotlin, tanpa WebView, tanpa INTERNET). Import video/foto, timeline trim/split/reorder, teks/subtitle, overlay/PiP + chroma key + keyframe, audio + rekam voiceover, filter warna, transisi, kecepatan, export MP4 720p/1080p/4K. Ditandatangani release key permanen (CN=Seed9496) — update berikutnya menimpa tanpa uninstall." \
+          gh release delete "v1.1.0" -y || true
+          gh release create "v1.1.0" \
+            --title "Dorry Editor v1.1.0" \
+            --notes "Redesign gaya CapCut (v1.1.0): pratinjau + kontrol playback sendiri (play/pause, SeekBar, label waktu), toolbar 10 alat (Potong, Kecepatan, Teks, Audio, Filter, Efek, Stiker, Overlay, Rasio, Latar), timeline 2 track (Video + Audio) dengan playhead, tema gelap, semua label Bahasa Indonesia. Fitur tetap sama: editor video Android NATIVE (Kotlin, tanpa WebView, tanpa INTERNET). Import video/foto, timeline trim/split/reorder, teks/subtitle, overlay/PiP + chroma key + keyframe, audio + rekam voiceover, filter warna, transisi, kecepatan, export MP4 720p/1080p/4K. Ditandatangani release key permanen (CN=Seed9496) — update berikutnya menimpa tanpa uninstall." \
             "$APK"

@@ -4,14 +4,10 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
 import android.widget.Button
-import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.SeekBar
-import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -22,11 +18,15 @@ import com.dorry.videoeditor.R
 import com.dorry.videoeditor.export.FilterGraph
 import com.dorry.videoeditor.model.Clip
 import com.dorry.videoeditor.model.ClipType
-import com.dorry.videoeditor.model.KenBurns
-import com.dorry.videoeditor.model.Transition
 import java.util.Locale
 import java.util.UUID
 
+/**
+ * Panel Potong: import video/foto, daftar klip, trim awal/akhir (video),
+ * durasi foto, volume klip, Simpan, Split, Naik, Turun, Hapus.
+ * Kecepatan pindah ke SpeedFragment, filter warna ke FilterFragment,
+ * transisi/reverse/freeze/Ken Burns/blur ke EffectsFragment.
+ */
 class ClipFragment : Fragment() {
 
     private var populating = false
@@ -36,28 +36,11 @@ class ClipFragment : Fragment() {
     private lateinit var tvClipName: TextView
     private lateinit var rowTrim: LinearLayout
     private lateinit var rowDuration: LinearLayout
-    private lateinit var rowFreezeDur: LinearLayout
     private lateinit var etTrimStart: EditText
     private lateinit var etTrimEnd: EditText
     private lateinit var etClipDuration: EditText
-    private lateinit var etFreezeDur: EditText
-    private lateinit var sbSpeed: SeekBar
     private lateinit var sbVolume: SeekBar
-    private lateinit var sbBrightness: SeekBar
-    private lateinit var sbContrast: SeekBar
-    private lateinit var sbSaturation: SeekBar
-    private lateinit var sbTemp: SeekBar
-    private lateinit var tvSpeedLabel: TextView
     private lateinit var tvVolumeLabel: TextView
-    private lateinit var tvBrightnessLabel: TextView
-    private lateinit var tvContrastLabel: TextView
-    private lateinit var tvSaturationLabel: TextView
-    private lateinit var tvTempLabel: TextView
-    private lateinit var spTransition: Spinner
-    private lateinit var spKenBurns: Spinner
-    private lateinit var cbReverse: CheckBox
-    private lateinit var cbFreeze: CheckBox
-    private lateinit var cbBlurBg: CheckBox
 
     private fun activity(): MainActivity = requireActivity() as MainActivity
 
@@ -116,28 +99,11 @@ class ClipFragment : Fragment() {
         tvClipName = view.findViewById(R.id.tvClipName)
         rowTrim = view.findViewById(R.id.rowTrim)
         rowDuration = view.findViewById(R.id.rowDuration)
-        rowFreezeDur = view.findViewById(R.id.rowFreezeDur)
         etTrimStart = view.findViewById(R.id.etTrimStart)
         etTrimEnd = view.findViewById(R.id.etTrimEnd)
         etClipDuration = view.findViewById(R.id.etClipDuration)
-        etFreezeDur = view.findViewById(R.id.etFreezeDur)
-        sbSpeed = view.findViewById(R.id.sbSpeed)
         sbVolume = view.findViewById(R.id.sbVolume)
-        sbBrightness = view.findViewById(R.id.sbBrightness)
-        sbContrast = view.findViewById(R.id.sbContrast)
-        sbSaturation = view.findViewById(R.id.sbSaturation)
-        sbTemp = view.findViewById(R.id.sbTemp)
-        tvSpeedLabel = view.findViewById(R.id.tvSpeedLabel)
         tvVolumeLabel = view.findViewById(R.id.tvVolumeLabel)
-        tvBrightnessLabel = view.findViewById(R.id.tvBrightnessLabel)
-        tvContrastLabel = view.findViewById(R.id.tvContrastLabel)
-        tvSaturationLabel = view.findViewById(R.id.tvSaturationLabel)
-        tvTempLabel = view.findViewById(R.id.tvTempLabel)
-        spTransition = view.findViewById(R.id.spTransition)
-        spKenBurns = view.findViewById(R.id.spKenBurns)
-        cbReverse = view.findViewById(R.id.cbReverse)
-        cbFreeze = view.findViewById(R.id.cbFreeze)
-        cbBlurBg = view.findViewById(R.id.cbBlurBg)
 
         rvClips.layoutManager = LinearLayoutManager(requireContext())
         listAdapter = ClipListAdapter(
@@ -155,41 +121,16 @@ class ClipFragment : Fragment() {
         view.findViewById<Button>(R.id.btnAddVideo).setOnClickListener { pickVideo.launch("video/*") }
         view.findViewById<Button>(R.id.btnAddPhoto).setOnClickListener { pickPhoto.launch("image/*") }
 
-        spTransition.adapter = simpleAdapter(
-            listOf(getString(R.string.transition_cut), getString(R.string.transition_fade), getString(R.string.transition_dissolve))
-        )
-        spKenBurns.adapter = simpleAdapter(
-            listOf(getString(R.string.kenburns_none), getString(R.string.kenburns_in), getString(R.string.kenburns_out))
-        )
-
         // SeekBar: label ikut berubah saat digeser, nilai disimpan saat dilepas.
-        attachSeek(sbSpeed) { p ->
-            tvSpeedLabel.text = getString(R.string.speed) + ": " + String.format(Locale.US, "%.2fx", (p + 50) / 100.0)
-        }
-        attachSeek(sbVolume) { p ->
-            tvVolumeLabel.text = getString(R.string.volume) + ": $p%"
-        }
-        attachSeek(sbBrightness) { p ->
-            tvBrightnessLabel.text = getString(R.string.brightness) + ": ${p - 100}"
-        }
-        attachSeek(sbContrast) { p ->
-            tvContrastLabel.text = getString(R.string.contrast) + ": ${p}%"
-        }
-        attachSeek(sbSaturation) { p ->
-            tvSaturationLabel.text = getString(R.string.saturation) + ": ${p}%"
-        }
-        attachSeek(sbTemp) { p ->
-            tvTempLabel.text = getString(R.string.temperature) + ": ${p - 100}"
-        }
-
-        spTransition.onItemSelectedListener = itemListener { applyClipFromControls() }
-        spKenBurns.onItemSelectedListener = itemListener { applyClipFromControls() }
-        cbReverse.setOnCheckedChangeListener { _, _ -> if (!populating) applyClipFromControls() }
-        cbFreeze.setOnCheckedChangeListener { _, checked ->
-            rowFreezeDur.visibility = if (checked) View.VISIBLE else View.GONE
-            if (!populating) applyClipFromControls()
-        }
-        cbBlurBg.setOnCheckedChangeListener { _, _ -> if (!populating) applyClipFromControls() }
+        sbVolume.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) {
+                if (fromUser) tvVolumeLabel.text = getString(R.string.volume) + ": $p%"
+            }
+            override fun onStartTrackingTouch(s: SeekBar) {}
+            override fun onStopTrackingTouch(s: SeekBar) {
+                if (!populating) applyClipFromControls()
+            }
+        })
 
         view.findViewById<Button>(R.id.btnSaveClip).setOnClickListener { applyClipFromControls() }
         view.findViewById<Button>(R.id.btnSplit).setOnClickListener { splitAtPlayhead() }
@@ -207,32 +148,6 @@ class ClipFragment : Fragment() {
         super.onResume()
         refreshList()
         refreshEditor()
-    }
-
-    private fun simpleAdapter(items: List<String>): ArrayAdapter<String> {
-        val a = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_item, items)
-        a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        return a
-    }
-
-    private fun itemListener(onPick: () -> Unit): AdapterView.OnItemSelectedListener =
-        object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>, v: View?, pos: Int, id: Long) {
-                if (!populating) onPick()
-            }
-            override fun onNothingSelected(parent: AdapterView<*>) {}
-        }
-
-    private fun attachSeek(sb: SeekBar, onMove: (Int) -> Unit) {
-        sb.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) {
-                if (fromUser) onMove(p)
-            }
-            override fun onStartTrackingTouch(s: SeekBar) {}
-            override fun onStopTrackingTouch(s: SeekBar) {
-                if (!populating) applyClipFromControls()
-            }
-        })
     }
 
     private fun selectedClip(): Clip? {
@@ -258,7 +173,6 @@ class ClipFragment : Fragment() {
                 etTrimStart.setText("")
                 etTrimEnd.setText("")
                 etClipDuration.setText("")
-                etFreezeDur.setText("")
                 return
             }
             tvClipName.text = clip.name.ifEmpty { clip.fileName }
@@ -268,29 +182,8 @@ class ClipFragment : Fragment() {
             etTrimStart.setText(fmt(clip.start))
             etTrimEnd.setText(fmt(if (clip.end > 0) clip.end else clip.mediaDuration))
             etClipDuration.setText(fmt(clip.duration))
-            etFreezeDur.setText(fmt(clip.freezeDur))
-            sbSpeed.progress = ((clip.speed * 100).toInt() - 50).coerceIn(0, 150)
             sbVolume.progress = clip.volume.coerceIn(0, 150)
-            sbBrightness.progress = ((clip.brightness * 100).toInt() + 100).coerceIn(0, 200)
-            sbContrast.progress = (clip.contrast * 100).toInt().coerceIn(0, 200)
-            sbSaturation.progress = (clip.saturation * 100).toInt().coerceIn(0, 200)
-            sbTemp.progress = (clip.temperature + 100).coerceIn(0, 200)
-            tvSpeedLabel.text = getString(R.string.speed) + ": " + String.format(Locale.US, "%.2fx", clip.speed)
             tvVolumeLabel.text = getString(R.string.volume) + ": ${clip.volume}%"
-            tvBrightnessLabel.text = getString(R.string.brightness) + ": ${(clip.brightness * 100).toInt()}"
-            tvContrastLabel.text = getString(R.string.contrast) + ": ${(clip.contrast * 100).toInt()}%"
-            tvSaturationLabel.text = getString(R.string.saturation) + ": ${(clip.saturation * 100).toInt()}%"
-            tvTempLabel.text = getString(R.string.temperature) + ": ${clip.temperature}"
-            spTransition.setSelection(
-                when (clip.transition) { Transition.CUT -> 0; Transition.FADE -> 1; Transition.DISSOLVE -> 2 }
-            )
-            spKenBurns.setSelection(
-                when (clip.kenburns) { KenBurns.NONE -> 0; KenBurns.ZOOM_IN -> 1; KenBurns.ZOOM_OUT -> 2 }
-            )
-            cbReverse.isChecked = clip.reverse
-            cbFreeze.isChecked = clip.freeze
-            rowFreezeDur.visibility = if (clip.freeze) View.VISIBLE else View.GONE
-            cbBlurBg.isChecked = clip.blurBg
         } finally {
             populating = false
         }
@@ -307,26 +200,7 @@ class ClipFragment : Fragment() {
         } else {
             clip.duration = parseD(etClipDuration, clip.duration).coerceAtLeast(0.1)
         }
-        clip.speed = ((sbSpeed.progress + 50) / 100.0).coerceIn(0.5, 2.0)
         clip.volume = sbVolume.progress.coerceIn(0, 150)
-        clip.brightness = (sbBrightness.progress - 100) / 100.0
-        clip.contrast = sbContrast.progress / 100.0
-        clip.saturation = sbSaturation.progress / 100.0
-        clip.temperature = (sbTemp.progress - 100).coerceIn(-100, 100)
-        clip.transition = when (spTransition.selectedItemPosition) {
-            1 -> Transition.FADE
-            2 -> Transition.DISSOLVE
-            else -> Transition.CUT
-        }
-        clip.kenburns = when (spKenBurns.selectedItemPosition) {
-            1 -> KenBurns.ZOOM_IN
-            2 -> KenBurns.ZOOM_OUT
-            else -> KenBurns.NONE
-        }
-        clip.reverse = cbReverse.isChecked
-        clip.freeze = cbFreeze.isChecked
-        clip.freezeDur = parseD(etFreezeDur, clip.freezeDur).coerceAtLeast(0.1)
-        clip.blurBg = cbBlurBg.isChecked
         refreshList()
         activity().onProjectChanged()
     }

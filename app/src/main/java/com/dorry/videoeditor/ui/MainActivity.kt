@@ -6,10 +6,12 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
-import android.view.Menu
-import android.view.MenuItem
+import android.view.View
 import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.ImageButton
+import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -33,9 +35,11 @@ import com.dorry.videoeditor.export.FilterGraph
 import com.dorry.videoeditor.model.ClipType
 import com.dorry.videoeditor.model.ProjectManager
 import java.io.File
+import java.util.Locale
 
 // ---------------------------------------------------------------------------
-// MainActivity: pratinjau (Media3/ExoPlayer) + timeline + 5 tab.
+// MainActivity: pratinjau (Media3/ExoPlayer) + timeline 2 track + toolbar
+// 10 alat gaya CapCut + panel alat bawah.
 // Pratinjau bersifat "kasar" seperti versi web: memutar klip video berurutan
 // (trim + kecepatan diperhitungkan untuk posisi playhead), foto diputar
 // lewat video proxy yang dibuat sekali di cache, efek/freeze/reverse dan
@@ -61,6 +65,17 @@ class MainActivity : AppCompatActivity() {
     private lateinit var subtitleView: TextView
     private lateinit var timelineRecycler: RecyclerView
     private lateinit var timelineAdapter: ClipAdapter
+    private lateinit var timelineAudioRecycler: RecyclerView
+    private lateinit var audioTrackAdapter: AudioTrackAdapter
+
+    private lateinit var bottomPanel: LinearLayout
+    private lateinit var tvPanelTitle: TextView
+    private lateinit var btnPlayPause: ImageButton
+    private lateinit var sbSeek: SeekBar
+    private lateinit var tvTimeCurrent: TextView
+    private lateinit var tvTimeTotal: TextView
+    private lateinit var playhead: View
+    private var seekDragging = false
 
     private data class Seg(
         val clipIndex: Int,
@@ -74,26 +89,46 @@ class MainActivity : AppCompatActivity() {
     private val pollRunnable = object : Runnable {
         override fun run() {
             updateSubtitle()
+            updatePlaybackUi()
             pollHandler.postDelayed(this, 200)
         }
     }
 
+    // Urutan fragment = urutan toolbar (10 alat) + Export di akhir.
     private val fragments: List<Fragment> by lazy {
         listOf(
-            ClipFragment(), TextFragment(), OverlayFragment(),
-            AudioFragment(), ExportFragment()
+            ClipFragment(), SpeedFragment(), TextFragment(), AudioFragment(),
+            FilterFragment(), EffectsFragment(), StickerFragment(), OverlayFragment(),
+            RatioFragment(), BackgroundFragment(), ExportFragment()
         )
     }
-    private val tabButtons: List<Button> by lazy {
+    private val panelTitles: List<String> by lazy {
         listOf(
-            findViewById(R.id.tab_clip),
-            findViewById(R.id.tab_text),
-            findViewById(R.id.tab_overlay),
-            findViewById(R.id.tab_audio),
-            findViewById(R.id.tab_export)
+            getString(R.string.tool_cut), getString(R.string.tool_speed),
+            getString(R.string.tool_text), getString(R.string.tool_audio),
+            getString(R.string.tool_filter), getString(R.string.tool_effects),
+            getString(R.string.tool_sticker), getString(R.string.tool_overlay),
+            getString(R.string.tool_ratio), getString(R.string.tool_background),
+            getString(R.string.export)
         )
     }
-    private var currentTab = 0
+    private val toolButtons: List<Button> by lazy {
+        listOf(
+            findViewById(R.id.tool_cut),
+            findViewById(R.id.tool_speed),
+            findViewById(R.id.tool_text),
+            findViewById(R.id.tool_audio),
+            findViewById(R.id.tool_filter),
+            findViewById(R.id.tool_effects),
+            findViewById(R.id.tool_sticker),
+            findViewById(R.id.tool_overlay),
+            findViewById(R.id.tool_ratio),
+            findViewById(R.id.tool_background)
+        )
+    }
+    // Indeks alat yang sedang tampil di panel; -1 = panel tersembunyi.
+    // Indeks 10 (Export) bukan alat toolbar, jadi tidak ada highlight.
+    private var currentTool = -1
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -109,38 +144,65 @@ class MainActivity : AppCompatActivity() {
         player = ExoPlayer.Builder(this).build()
         player.setVideoSurfaceView(surfaceView)
 
+        bottomPanel = findViewById(R.id.bottom_panel)
+        tvPanelTitle = findViewById(R.id.tv_panel_title)
+        btnPlayPause = findViewById(R.id.btn_play_pause)
+        sbSeek = findViewById(R.id.sb_seek)
+        tvTimeCurrent = findViewById(R.id.tv_time_current)
+        tvTimeTotal = findViewById(R.id.tv_time_total)
+        playhead = findViewById(R.id.playhead)
+
         timelineRecycler = findViewById(R.id.timeline_recycler)
         timelineRecycler.layoutManager =
             LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
+        timelineAudioRecycler = findViewById(R.id.timeline_audio_recycler)
+        timelineAudioRecycler.layoutManager =
+            LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
         rebuildTimelineAdapter()
+        rebuildAudioTrackAdapter()
 
-        tabButtons.forEachIndexed { i, b -> b.setOnClickListener { switchTab(i) } }
-        switchTab(0)
+        toolButtons.forEachIndexed { i, b -> b.setOnClickListener { showPanel(i) } }
+        findViewById<Button>(R.id.btn_panel_close).setOnClickListener { hidePanel() }
+        findViewById<Button>(R.id.btn_export).setOnClickListener { showPanel(10) }
+        findViewById<Button>(R.id.btn_new_project).setOnClickListener { confirmNewProject() }
+
+        btnPlayPause.setOnClickListener {
+            if (player.isPlaying) player.pause() else player.play()
+            updatePlaybackUi()
+        }
+        sbSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) {
+                if (fromUser) {
+                    val total = FilterGraph.totalDuration(projectManager.project)
+                    tvTimeCurrent.text = fmtTime(p / 1000.0 * total)
+                }
+            }
+            override fun onStartTrackingTouch(s: SeekBar) {
+                seekDragging = true
+            }
+            override fun onStopTrackingTouch(s: SeekBar) {
+                val total = FilterGraph.totalDuration(projectManager.project)
+                seekPreviewTo(s.progress / 1000.0 * total)
+                seekDragging = false
+            }
+        })
+
         refreshPreview()
         pollHandler.post(pollRunnable)
     }
 
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menu.add(0, 1, 0, "Proyek Baru")
-        return true
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == 1) {
-            AlertDialog.Builder(this)
-                .setTitle("Proyek Baru")
-                .setMessage("Buang proyek sekarang dan mulai dari kosong? Media yang sudah di-import tetap tersimpan di aplikasi.")
-                .setPositiveButton("Ya, baru") { _, _ ->
-                    projectManager.newProject()
-                    selectedClipIndex = 0
-                    onProjectChanged()
-                    Toast.makeText(this, "Proyek baru dibuat", Toast.LENGTH_SHORT).show()
-                }
-                .setNegativeButton("Batal", null)
-                .show()
-            return true
-        }
-        return super.onOptionsItemSelected(item)
+    private fun confirmNewProject() {
+        AlertDialog.Builder(this)
+            .setTitle("Proyek Baru")
+            .setMessage("Buang proyek sekarang dan mulai dari kosong? Media yang sudah di-import tetap tersimpan di aplikasi.")
+            .setPositiveButton("Ya, baru") { _, _ ->
+                projectManager.newProject()
+                selectedClipIndex = 0
+                onProjectChanged()
+                Toast.makeText(this, "Proyek baru dibuat", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Batal", null)
+            .show()
     }
 
     override fun onPause() {
@@ -160,10 +222,54 @@ class MainActivity : AppCompatActivity() {
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
     }
 
+    /** Tampilkan panel alat + fragment-nya; ketuk alat yang sama lagi = tutup. */
+    fun showPanel(index: Int) {
+        if (index == currentTool && bottomPanel.visibility == View.VISIBLE) {
+            hidePanel()
+            return
+        }
+        currentTool = index
+        tvPanelTitle.text = panelTitles.getOrElse(index) { "" }
+        bottomPanel.visibility = View.VISIBLE
+        highlightTool()
+        val fm = supportFragmentManager
+        val tx = fm.beginTransaction()
+        fragments.forEachIndexed { _, f ->
+            if (f.isAdded) tx.hide(f)
+        }
+        val frag = fragments[index]
+        if (frag.isAdded) tx.show(frag) else tx.add(R.id.fragment_container, frag)
+        tx.commitAllowingStateLoss()
+    }
+
+    /** Sembunyikan panel alat. */
+    fun hidePanel() {
+        currentTool = -1
+        bottomPanel.visibility = View.GONE
+        highlightTool()
+        val fm = supportFragmentManager
+        val tx = fm.beginTransaction()
+        fragments.forEachIndexed { _, f ->
+            if (f.isAdded) tx.hide(f)
+        }
+        tx.commitAllowingStateLoss()
+    }
+
+    private fun highlightTool() {
+        val accent = getColor(R.color.accent)
+        val muted = getColor(R.color.muted)
+        toolButtons.forEachIndexed { i, b ->
+            val active = i == currentTool
+            b.setTextColor(if (active) accent else muted)
+            b.setBackgroundColor(if (active) 0x3326A69A else Color.TRANSPARENT)
+        }
+    }
+
     /** Panggil setiap ada perubahan proyek: autosave + refresh timeline + preview. */
     fun onProjectChanged() {
         projectManager.autosave()
         rebuildTimelineAdapter()
+        rebuildAudioTrackAdapter()
         refreshPreview()
     }
 
@@ -259,7 +365,7 @@ class MainActivity : AppCompatActivity() {
         player.setMediaSource(factory.createMediaSource(MediaItem.fromUri(Uri.fromFile(file))))
         player.prepare()
         player.play()
-        switchTab(0)
+        hidePanel()
     }
 
     // ---- Internal ----
@@ -278,19 +384,40 @@ class MainActivity : AppCompatActivity() {
         timelineRecycler.adapter = timelineAdapter
     }
 
-    private fun switchTab(index: Int) {
-        currentTab = index
-        tabButtons.forEachIndexed { i, b ->
-            b.setBackgroundColor(if (i == index) Color.parseColor("#BDBDBD") else Color.TRANSPARENT)
+    private fun rebuildAudioTrackAdapter() {
+        audioTrackAdapter = AudioTrackAdapter(projectManager.project.music)
+        timelineAudioRecycler.adapter = audioTrackAdapter
+    }
+
+    /** Ikon play/pause + SeekBar + label waktu + posisi playhead, tiap tick poll. */
+    private fun updatePlaybackUi() {
+        if (!::btnPlayPause.isInitialized) return
+        btnPlayPause.setImageResource(
+            if (player.isPlaying) android.R.drawable.ic_media_pause
+            else android.R.drawable.ic_media_play
+        )
+        val total = FilterGraph.totalDuration(projectManager.project)
+        val cur = playheadSec()
+        tvTimeTotal.text = fmtTime(total)
+        if (!seekDragging) {
+            tvTimeCurrent.text = fmtTime(cur)
+            sbSeek.progress = if (total > 0) (cur / total * 1000).toInt().coerceIn(0, 1000) else 0
         }
-        val fm = supportFragmentManager
-        val tx = fm.beginTransaction()
-        fragments.forEachIndexed { i, f ->
-            if (f.isAdded) tx.hide(f)
+        // Playhead: x = fraksi waktu * lebar konten - offset scroll, dijepit
+        // ke lebar RecyclerView. Label track di atas tiap track (bukan kolom
+        // kiri) sehingga tidak ada offset X tambahan.
+        val width = timelineRecycler.width
+        if (width > 0 && total > 0) {
+            val range = timelineRecycler.computeHorizontalScrollRange().toDouble()
+            val offset = timelineRecycler.computeHorizontalScrollOffset().toDouble()
+            val x = (cur / total * range - offset).coerceIn(0.0, (width - 3).toDouble())
+            playhead.translationX = x.toFloat()
         }
-        val frag = fragments[index]
-        if (frag.isAdded) tx.show(frag) else tx.add(R.id.fragment_container, frag)
-        tx.commitAllowingStateLoss()
+    }
+
+    private fun fmtTime(sec: Double): String {
+        val s = sec.coerceAtLeast(0.0).toInt()
+        return "${s / 60}:${String.format(Locale.US, "%02d", s % 60)}"
     }
 
     private fun updateSubtitle() {
@@ -309,7 +436,7 @@ class MainActivity : AppCompatActivity() {
             com.dorry.videoeditor.model.TextPos.CENTER -> Gravity.CENTER
             else -> Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
         }
-        lp.bottomMargin = if (tx.pos == com.dorry.videoeditor.model.TextPos.BOTTOM) 120 else 24
+        lp.bottomMargin = 24
         lp.topMargin = if (tx.pos == com.dorry.videoeditor.model.TextPos.TOP) 24 else 0
         subtitleView.layoutParams = lp
         val baseSp = 18f

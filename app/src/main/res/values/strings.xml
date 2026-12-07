@@ -118,4 +118,25 @@
     <string name="toast_save_failed">Gagal menyimpan ke Download</string>
     <string name="toast_no_export_file">Belum ada hasil export</string>
     <string name="toast_select_clip_first">Pilih klip dulu</string>
+
+    <string name="tool_cut">Potong</string>
+    <string name="tool_speed">Kecepatan</string>
+    <string name="tool_text">Teks</string>
+    <string name="tool_audio">Audio</string>
+    <string name="tool_filter">Filter</string>
+    <string name="tool_effects">Efek</string>
+    <string name="tool_sticker">Stiker</string>
+    <string name="tool_overlay">Overlay</string>
+    <string name="tool_ratio">Rasio</string>
+    <string name="tool_background">Latar</string>
+
+    <string name="close">Tutup</string>
+    <string name="add_sticker">Tambah Stiker</string>
+    <string name="sticker_hint">Stiker adalah gambar overlay di atas video — atur posisi &amp; ukuran di panel Overlay.</string>
+    <string name="ratio_note">Rasio dipakai saat export</string>
+    <string name="background_hint">Blur background mengaburkan latar klip terpilih. Fade hitam memberi transisi gelap di awal dan akhir video.</string>
+    <string name="track_video">Video</string>
+    <string name="track_audio">Audio</string>
+    <string name="new_project">Proyek Baru</string>
+    <string name="export">Export</string>
 </resources>

@@ -15,7 +15,6 @@ import com.dorry.videoeditor.R
 import com.dorry.videoeditor.export.FilterGraph
 import com.dorry.videoeditor.model.Clip
 import java.io.File
-import java.util.Locale
 
 /**
  * Adapter timeline horizontal di MainActivity.
@@ -34,7 +33,6 @@ class ClipAdapter(
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val ivThumb: ImageView = view.findViewById(R.id.ivThumb)
         val tvName: TextView = view.findViewById(R.id.tvClipName)
-        val tvInfo: TextView = view.findViewById(R.id.tvClipInfo)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -48,11 +46,15 @@ class ClipAdapter(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val clip = clips[position]
         holder.tvName.text = clip.name.ifEmpty { clip.fileName }
+        // Lebar item proporsional durasi efektif: 26dp per detik, min 64dp.
         val eff = FilterGraph.clipEffDur(clip)
-        val kind = if (clip.type.name == "VIDEO") "Video" else "Foto"
-        holder.tvInfo.text = String.format(Locale.US, "%s - %.1f dtk", kind, eff)
+        val density = holder.itemView.resources.displayMetrics.density
+        val wPx = maxOf((64 * density).toInt(), (eff * 26 * density).toInt())
+        val lp = holder.itemView.layoutParams
+        lp.width = wPx
+        holder.itemView.layoutParams = lp
         holder.itemView.setBackgroundColor(
-            if (position == selectedIndex) 0xFFBBDEFB.toInt() else Color.TRANSPARENT
+            if (position == selectedIndex) 0x3326A69A else Color.TRANSPARENT
         )
         holder.itemView.setOnClickListener { onSelect(position) }
 

@@ -2,7 +2,45 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/bg"
     android:orientation="vertical">
+
+    <!-- Header bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:background="@color/panel"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="8dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/app_name"
+            android:textColor="@color/text"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_new_project"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:backgroundTint="@color/panel2"
+            android:text="@string/new_project"
+            android:textColor="@color/text" />
+
+        <Button
+            android:id="@+id/btn_export"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:backgroundTint="@color/accent"
+            android:text="@string/export"
+            android:textColor="@color/text" />
+    </LinearLayout>
 
     <!-- Pratinjau video + subtitle overlay.
          SurfaceView mentah (bukan PlayerView): media3-ui membawa
@@ -35,62 +73,234 @@
             android:visibility="gone" />
     </FrameLayout>
 
-    <!-- Timeline horizontal -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/timeline_recycler"
-        android:layout_width="match_parent"
-        android:layout_height="88dp"
-        android:background="#222222"
-        android:padding="4dp" />
-
-    <!-- Tab bar -->
+    <!-- Bar kontrol playback (buatan sendiri, bukan PlayerView) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="48dp"
+        android:background="@color/panel"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:background="#EEEEEE">
+        android:paddingStart="4dp"
+        android:paddingEnd="8dp">
 
-        <Button
-            android:id="@+id/tab_clip"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:text="Klip" />
+        <ImageButton
+            android:id="@+id/btn_play_pause"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@android:color/transparent"
+            android:contentDescription="@string/play_result"
+            android:src="@android:drawable/ic_media_play" />
 
-        <Button
-            android:id="@+id/tab_text"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:text="Teks" />
+        <TextView
+            android:id="@+id/tv_time_current"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="0:00"
+            android:textColor="@color/text"
+            android:textSize="13sp" />
 
-        <Button
-            android:id="@+id/tab_overlay"
+        <SeekBar
+            android:id="@+id/sb_seek"
             android:layout_width="0dp"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Overlay" />
+            android:max="1000" />
 
-        <Button
-            android:id="@+id/tab_audio"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:text="Audio" />
-
-        <Button
-            android:id="@+id/tab_export"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:text="Export" />
+        <TextView
+            android:id="@+id/tv_time_total"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="0:00"
+            android:textColor="@color/muted"
+            android:textSize="13sp" />
     </LinearLayout>
 
-    <!-- Konten tab -->
-    <FrameLayout
-        android:id="@+id/fragment_container"
+    <!-- Toolbar 10 alat -->
+    <HorizontalScrollView
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_height="48dp"
+        android:background="@color/panel2"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/toolbar_layout"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:orientation="horizontal"
+            android:padding="4dp">
+
+            <Button
+                android:id="@+id/tool_cut"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:background="@android:color/transparent"
+                android:text="@string/tool_cut"
+                android:textColor="@color/muted" />
+
+            <Button
+                android:id="@+id/tool_speed"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:background="@android:color/transparent"
+                android:text="@string/tool_speed"
+                android:textColor="@color/muted" />
+
+            <Button
+                android:id="@+id/tool_text"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:background="@android:color/transparent"
+                android:text="@string/tool_text"
+                android:textColor="@color/muted" />
+
+            <Button
+                android:id="@+id/tool_audio"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:background="@android:color/transparent"
+                android:text="@string/tool_audio"
+                android:textColor="@color/muted" />
+
+            <Button
+                android:id="@+id/tool_filter"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:background="@android:color/transparent"
+                android:text="@string/tool_filter"
+                android:textColor="@color/muted" />
+
+            <Button
+                android:id="@+id/tool_effects"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:background="@android:color/transparent"
+                android:text="@string/tool_effects"
+                android:textColor="@color/muted" />
+
+            <Button
+                android:id="@+id/tool_sticker"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:background="@android:color/transparent"
+                android:text="@string/tool_sticker"
+                android:textColor="@color/muted" />
+
+            <Button
+                android:id="@+id/tool_overlay"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:background="@android:color/transparent"
+                android:text="@string/tool_overlay"
+                android:textColor="@color/muted" />
+
+            <Button
+                android:id="@+id/tool_ratio"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:background="@android:color/transparent"
+                android:text="@string/tool_ratio"
+                android:textColor="@color/muted" />
+
+            <Button
+                android:id="@+id/tool_background"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:background="@android:color/transparent"
+                android:text="@string/tool_background"
+                android:textColor="@color/muted" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <!-- Timeline 2 track + playhead.
+         Label track di ATAS tiap RecyclerView (bukan kolom kiri) supaya
+         hitungan X playhead bersih dari offset kolom. -->
+    <FrameLayout
+        android:id="@+id/timeline_wrap"
+        android:layout_width="match_parent"
+        android:layout_height="160dp"
+        android:background="@color/bg">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="8dp"
+                android:text="@string/track_video"
+                android:textColor="@color/muted"
+                android:textSize="12sp" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/timeline_recycler"
+                android:layout_width="match_parent"
+                android:layout_height="76dp"
+                android:background="@color/panel" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="8dp"
+                android:text="@string/track_audio"
+                android:textColor="@color/muted"
+                android:textSize="12sp" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/timeline_audio_recycler"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:background="@color/panel" />
+        </LinearLayout>
+
+        <View
+            android:id="@+id/playhead"
+            android:layout_width="3dp"
+            android:layout_height="match_parent"
+            android:background="@color/accent" />
+    </FrameLayout>
+
+    <!-- Panel alat (tersembunyi kalau tidak ada alat dipilih) -->
+    <LinearLayout
+        android:id="@+id/bottom_panel"
+        android:layout_width="match_parent"
+        android:layout_height="320dp"
+        android:background="@color/panel"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tv_panel_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:paddingStart="12dp"
+                android:textColor="@color/text"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btn_panel_close"
+                android:layout_width="48dp"
+                android:layout_height="match_parent"
+                android:background="@android:color/transparent"
+                android:contentDescription="@string/close"
+                android:text="X"
+                android:textColor="@color/text" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/fragment_container"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+    </LinearLayout>
 
 </LinearLayout>

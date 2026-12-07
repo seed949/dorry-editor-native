@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/panel">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -19,14 +20,18 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="@string/add_video" />
+                android:backgroundTint="@color/panel2"
+                android:text="@string/add_video"
+                android:textColor="@color/text" />
 
             <Button
                 android:id="@+id/btnAddPhoto"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="@string/add_photo" />
+                android:backgroundTint="@color/panel2"
+                android:text="@string/add_photo"
+                android:textColor="@color/text" />
         </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView
@@ -40,13 +45,15 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:text="@string/edit_clip"
+            android:textColor="@color/text"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tvClipName"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/no_clip_selected" />
+            android:text="@string/no_clip_selected"
+            android:textColor="@color/muted" />
 
         <LinearLayout
             android:id="@+id/rowTrim"
@@ -63,13 +70,16 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/trim_start" />
+                    android:text="@string/trim_start"
+                    android:textColor="@color/text" />
 
                 <EditText
                     android:id="@+id/etTrimStart"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="numberDecimal" />
+                    android:inputType="numberDecimal"
+                    android:textColor="@color/text"
+                    android:textColorHint="@color/muted" />
             </LinearLayout>
 
             <LinearLayout
@@ -81,13 +91,16 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/trim_end" />
+                    android:text="@string/trim_end"
+                    android:textColor="@color/text" />
 
                 <EditText
                     android:id="@+id/etTrimEnd"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="numberDecimal" />
+                    android:inputType="numberDecimal"
+                    android:textColor="@color/text"
+                    android:textColorHint="@color/muted" />
             </LinearLayout>
         </LinearLayout>
 
@@ -101,32 +114,24 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/photo_duration" />
+                android:text="@string/photo_duration"
+                android:textColor="@color/text" />
 
             <EditText
                 android:id="@+id/etClipDuration"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="numberDecimal" />
+                android:inputType="numberDecimal"
+                android:textColor="@color/text"
+                android:textColorHint="@color/muted" />
         </LinearLayout>
-
-        <TextView
-            android:id="@+id/tvSpeedLabel"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/speed" />
-
-        <SeekBar
-            android:id="@+id/sbSpeed"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:max="150" />
 
         <TextView
             android:id="@+id/tvVolumeLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/volume" />
+            android:text="@string/volume"
+            android:textColor="@color/text" />
 
         <SeekBar
             android:id="@+id/sbVolume"
@@ -134,117 +139,14 @@
             android:layout_height="wrap_content"
             android:max="150" />
 
-        <TextView
-            android:id="@+id/tvBrightnessLabel"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/brightness" />
-
-        <SeekBar
-            android:id="@+id/sbBrightness"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:max="200" />
-
-        <TextView
-            android:id="@+id/tvContrastLabel"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/contrast" />
-
-        <SeekBar
-            android:id="@+id/sbContrast"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:max="200" />
-
-        <TextView
-            android:id="@+id/tvSaturationLabel"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/saturation" />
-
-        <SeekBar
-            android:id="@+id/sbSaturation"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:max="200" />
-
-        <TextView
-            android:id="@+id/tvTempLabel"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/temperature" />
-
-        <SeekBar
-            android:id="@+id/sbTemp"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:max="200" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/transition" />
-
-        <Spinner
-            android:id="@+id/spTransition"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
-        <CheckBox
-            android:id="@+id/cbReverse"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/reverse" />
-
-        <CheckBox
-            android:id="@+id/cbFreeze"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/freeze" />
-
-        <LinearLayout
-            android:id="@+id/rowFreezeDur"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/freeze_duration" />
-
-            <EditText
-                android:id="@+id/etFreezeDur"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="numberDecimal" />
-        </LinearLayout>
-
-        <CheckBox
-            android:id="@+id/cbBlurBg"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/blur_bg" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/kenburns" />
-
-        <Spinner
-            android:id="@+id/spKenBurns"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
         <Button
             android:id="@+id/btnSaveClip"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="@string/save_changes" />
+            android:backgroundTint="@color/accent"
+            android:text="@string/save_changes"
+            android:textColor="@color/text" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -256,25 +158,33 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="@string/split_at_playhead" />
+                android:backgroundTint="@color/panel2"
+                android:text="@string/split_at_playhead"
+                android:textColor="@color/text" />
 
             <Button
                 android:id="@+id/btnMoveUp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/move_up" />
+                android:backgroundTint="@color/panel2"
+                android:text="@string/move_up"
+                android:textColor="@color/text" />
 
             <Button
                 android:id="@+id/btnMoveDown"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/move_down" />
+                android:backgroundTint="@color/panel2"
+                android:text="@string/move_down"
+                android:textColor="@color/text" />
         </LinearLayout>
 
         <Button
             android:id="@+id/btnDeleteClip"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/delete_clip" />
+            android:backgroundTint="@color/panel2"
+            android:text="@string/delete_clip"
+            android:textColor="@color/text" />
     </LinearLayout>
 </ScrollView>

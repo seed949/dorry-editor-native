@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent" android:background="@color/panel">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -13,7 +13,7 @@
             android:id="@+id/btnAddText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/add_text" />
+            android:text="@string/add_text" android:backgroundTint="@color/panel2" android:textColor="@color/text" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvTexts"
@@ -26,25 +26,25 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:text="@string/edit_text"
-            android:textStyle="bold" />
+            android:textStyle="bold" android:textColor="@color/text" />
 
         <TextView
             android:id="@+id/tvTextName"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/no_text_selected" />
+            android:text="@string/no_text_selected" android:textColor="@color/text" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/text_content" />
+            android:text="@string/text_content" android:textColor="@color/text" />
 
         <EditText
             android:id="@+id/etTextContent"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:inputType="textMultiLine"
-            android:minLines="2" />
+            android:minLines="2" android:textColor="@color/text" android:textColorHint="@color/muted" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -60,13 +60,13 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/start_sec" />
+                    android:text="@string/start_sec" android:textColor="@color/text" />
 
                 <EditText
                     android:id="@+id/etTextStart"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="numberDecimal" />
+                    android:inputType="numberDecimal" android:textColor="@color/text" android:textColorHint="@color/muted" />
             </LinearLayout>
 
             <LinearLayout
@@ -78,31 +78,31 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/end_sec" />
+                    android:text="@string/end_sec" android:textColor="@color/text" />
 
                 <EditText
                     android:id="@+id/etTextEnd"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="numberDecimal" />
+                    android:inputType="numberDecimal" android:textColor="@color/text" android:textColorHint="@color/muted" />
             </LinearLayout>
         </LinearLayout>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/position" />
+            android:text="@string/position" android:textColor="@color/text" />
 
         <Spinner
             android:id="@+id/spTextPos"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
+            android:layout_height="wrap_content" android:popupBackground="@color/panel2" />
 
         <TextView
             android:id="@+id/tvSizeLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/font_size" />
+            android:text="@string/font_size" android:textColor="@color/text" />
 
         <SeekBar
             android:id="@+id/sbTextSize"
@@ -113,18 +113,18 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/color" />
+            android:text="@string/color" android:textColor="@color/text" />
 
         <Spinner
             android:id="@+id/spTextColor"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
+            android:layout_height="wrap_content" android:popupBackground="@color/panel2" />
 
         <CheckBox
             android:id="@+id/cbTextKeyframe"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/keyframe" />
+            android:text="@string/keyframe" android:textColor="@color/text" />
 
         <LinearLayout
             android:id="@+id/rowTextKf"
@@ -147,13 +147,13 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="x0 (%)" />
+                        android:text="x0 (%)" android:textColor="@color/text" />
 
                     <EditText
                         android:id="@+id/etKfX0"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="numberDecimal|numberSigned" />
+                        android:inputType="numberDecimal|numberSigned" android:textColor="@color/text" android:textColorHint="@color/muted" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -165,13 +165,13 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="y0 (%)" />
+                        android:text="y0 (%)" android:textColor="@color/text" />
 
                     <EditText
                         android:id="@+id/etKfY0"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="numberDecimal|numberSigned" />
+                        android:inputType="numberDecimal|numberSigned" android:textColor="@color/text" android:textColorHint="@color/muted" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -189,13 +189,13 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="x1 (%)" />
+                        android:text="x1 (%)" android:textColor="@color/text" />
 
                     <EditText
                         android:id="@+id/etKfX1"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="numberDecimal|numberSigned" />
+                        android:inputType="numberDecimal|numberSigned" android:textColor="@color/text" android:textColorHint="@color/muted" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -207,13 +207,13 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="y1 (%)" />
+                        android:text="y1 (%)" android:textColor="@color/text" />
 
                     <EditText
                         android:id="@+id/etKfY1"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="numberDecimal|numberSigned" />
+                        android:inputType="numberDecimal|numberSigned" android:textColor="@color/text" android:textColorHint="@color/muted" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -231,13 +231,13 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="o0 (0-100)" />
+                        android:text="o0 (0-100)" android:textColor="@color/text" />
 
                     <EditText
                         android:id="@+id/etKfO0"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="number" />
+                        android:inputType="number" android:textColor="@color/text" android:textColorHint="@color/muted" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -249,13 +249,13 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="o1 (0-100)" />
+                        android:text="o1 (0-100)" android:textColor="@color/text" />
 
                     <EditText
                         android:id="@+id/etKfO1"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="number" />
+                        android:inputType="number" android:textColor="@color/text" android:textColorHint="@color/muted" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
@@ -265,6 +265,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="@string/save_changes" />
+            android:text="@string/save_changes" android:backgroundTint="@color/panel2" android:textColor="@color/text" />
     </LinearLayout>
 </ScrollView>
