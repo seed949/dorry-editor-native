@@ -175,7 +175,7 @@ class ClipFragment : Fragment() {
                 etClipDuration.setText("")
                 return
             }
-            tvClipName.text = clip.name.ifEmpty { clip.fileName }
+            tvClipName.text = displayClipName(clip, activity().selectedClipIndex)
             val isImage = clip.type == ClipType.IMAGE
             rowTrim.visibility = if (isImage) View.GONE else View.VISIBLE
             rowDuration.visibility = if (isImage) View.VISIBLE else View.GONE
@@ -300,7 +300,7 @@ class ClipFragment : Fragment() {
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
             val clip = items[position]
-            holder.tvName.text = clip.name.ifEmpty { clip.fileName }
+            holder.tvName.text = displayClipName(clip, position)
             val kind = if (clip.type == ClipType.VIDEO) "Video" else "Foto"
             val eff = FilterGraph.clipEffDur(clip)
             val mark = if (position == selectedIndex) " ●" else ""

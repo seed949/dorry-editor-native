@@ -7,16 +7,21 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
@@ -62,7 +67,9 @@ class MainActivity : AppCompatActivity() {
     // sehingga dex mengandung referensi WebView dan melanggar syarat "tanpa WebView".
     // Playback tetap dikendalikan kode aplikasi sendiri (play/pause/seek).
     private lateinit var surfaceView: SurfaceView
+    private lateinit var previewFrame: AspectRatioFrameLayout
     private lateinit var subtitleView: TextView
+    private lateinit var rulerView: TimeRulerView
     private lateinit var timelineRecycler: RecyclerView
     private lateinit var timelineAdapter: ClipAdapter
     private lateinit var timelineAudioRecycler: RecyclerView
@@ -71,11 +78,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var bottomPanel: LinearLayout
     private lateinit var tvPanelTitle: TextView
     private lateinit var btnPlayPause: ImageButton
-    private lateinit var sbSeek: SeekBar
-    private lateinit var tvTimeCurrent: TextView
-    private lateinit var tvTimeTotal: TextView
+    private lateinit var tvTimeLabel: TextView
     private lateinit var playhead: View
-    private var seekDragging = false
 
     private data class Seg(
         val clipIndex: Int,
@@ -112,7 +116,8 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.export)
         )
     }
-    private val toolButtons: List<Button> by lazy {
+    // Item toolbar kini ikon+label (LinearLayout vertikal), bukan Button.
+    private val toolButtons: List<View> by lazy {
         listOf(
             findViewById(R.id.tool_cut),
             findViewById(R.id.tool_speed),
@@ -132,7 +137,19 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Edge-to-edge (wajib targetSdk 35): konten TIDAK boleh menabrak
+        // status bar / navigation bar. Terapkan inset sistem sebagai padding
+        // root — header jatuh di bawah jam/baterai, toolbar & panel di atas
+        // nav bar. Tanpa ini (v1.1.0) judul menabrak jam 05:42 dan tombol
+        // HAPUS KLIP tertutup nav bar.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_main)
+        val root = findViewById<View>(R.id.root_layout)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val sys = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(0, sys.top, 0, sys.bottom)
+            insets
+        }
 
         val app = application as DorryEditorApp
         projectManager = app.projectManager
@@ -140,17 +157,22 @@ class MainActivity : AppCompatActivity() {
         projectManager.load()
 
         surfaceView = findViewById(R.id.player_view)
+        previewFrame = findViewById(R.id.preview_frame)
         subtitleView = findViewById(R.id.subtitle_overlay)
         player = ExoPlayer.Builder(this).build()
+        // Fit-center, jangan pernah stretch: video menjaga aspeknya, sisa
+        // ruang jadi black bar (letterbox) di dalam frame 9:16.
+        player.setVideoScalingMode(C.VIDEO_SCALING_MODE_SCALE_TO_FIT)
         player.setVideoSurfaceView(surfaceView)
 
         bottomPanel = findViewById(R.id.bottom_panel)
         tvPanelTitle = findViewById(R.id.tv_panel_title)
         btnPlayPause = findViewById(R.id.btn_play_pause)
-        sbSeek = findViewById(R.id.sb_seek)
-        tvTimeCurrent = findViewById(R.id.tv_time_current)
-        tvTimeTotal = findViewById(R.id.tv_time_total)
+        tvTimeLabel = findViewById(R.id.tv_time_label)
         playhead = findViewById(R.id.playhead)
+        rulerView = findViewById(R.id.time_ruler)
+        // Scrub ala CapCut: sentuh/geser ruler waktu untuk pindah playhead.
+        rulerView.onSeek = { sec -> seekPreviewTo(sec) }
 
         timelineRecycler = findViewById(R.id.timeline_recycler)
         timelineRecycler.layoutManager =
@@ -165,27 +187,21 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btn_panel_close).setOnClickListener { hidePanel() }
         findViewById<Button>(R.id.btn_export).setOnClickListener { showPanel(10) }
         findViewById<Button>(R.id.btn_new_project).setOnClickListener { confirmNewProject() }
+        // X di header (ala CapCut): tutup panel dulu, kalau tidak ada panel
+        // yang terbuka, keluar dari editor.
+        findViewById<ImageButton>(R.id.btn_close_editor).setOnClickListener {
+            if (bottomPanel.visibility == View.VISIBLE) hidePanel() else finish()
+        }
+        // Mini-toolbar vertikal + baris "+ Tambahkan ..." di timeline.
+        findViewById<View>(R.id.mini_audio).setOnClickListener { showPanel(3) }
+        findViewById<View>(R.id.mini_text).setOnClickListener { showPanel(2) }
+        findViewById<View>(R.id.row_add_audio).setOnClickListener { showPanel(3) }
+        findViewById<View>(R.id.row_add_text).setOnClickListener { showPanel(2) }
 
         btnPlayPause.setOnClickListener {
             if (player.isPlaying) player.pause() else player.play()
             updatePlaybackUi()
         }
-        sbSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) {
-                if (fromUser) {
-                    val total = FilterGraph.totalDuration(projectManager.project)
-                    tvTimeCurrent.text = fmtTime(p / 1000.0 * total)
-                }
-            }
-            override fun onStartTrackingTouch(s: SeekBar) {
-                seekDragging = true
-            }
-            override fun onStopTrackingTouch(s: SeekBar) {
-                val total = FilterGraph.totalDuration(projectManager.project)
-                seekPreviewTo(s.progress / 1000.0 * total)
-                seekDragging = false
-            }
-        })
 
         refreshPreview()
         pollHandler.post(pollRunnable)
@@ -260,8 +276,12 @@ class MainActivity : AppCompatActivity() {
         val muted = getColor(R.color.muted)
         toolButtons.forEachIndexed { i, b ->
             val active = i == currentTool
-            b.setTextColor(if (active) accent else muted)
-            b.setBackgroundColor(if (active) 0x3326A69A else Color.TRANSPARENT)
+            // Item toolbar = LinearLayout vertikal: anak 0 = ikon, anak 1 = label.
+            val vg = b as ViewGroup
+            (vg.getChildAt(0) as ImageView).setColorFilter(if (active) accent else muted)
+            (vg.getChildAt(1) as TextView).setTextColor(if (active) accent else muted)
+            if (active) b.setBackgroundResource(R.drawable.bg_tool_active)
+            else b.setBackgroundColor(Color.TRANSPARENT)
         }
     }
 
@@ -274,6 +294,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun refreshPreview() {
+        applyPreviewRatio()
         val keepTime = playheadSec()
         val project = projectManager.project
         val starts = FilterGraph.clipStartTimes(project)
@@ -323,6 +344,15 @@ class MainActivity : AppCompatActivity() {
         if (keepTime > 0.1) seekPreviewTo(keepTime)
 
         if (proxyNeeded) generateMissingProxies()
+    }
+
+    /** Samakan frame preview dengan rasio proyek (default 9:16). Dipanggil
+     *  tiap refreshPreview, jadi ganti rasio di panel Rasio langsung
+     *  mengubah frame preview (16:9 jadi kotak lebar, dst.). */
+    private fun applyPreviewRatio() {
+        if (::previewFrame.isInitialized) {
+            previewFrame.setAspectRatioString(projectManager.project.ratio)
+        }
     }
 
     /** Posisi playhead dalam detik proyek (dipakai Split). */
@@ -389,7 +419,7 @@ class MainActivity : AppCompatActivity() {
         timelineAudioRecycler.adapter = audioTrackAdapter
     }
 
-    /** Ikon play/pause + SeekBar + label waktu + posisi playhead, tiap tick poll. */
+    /** Ikon play/pause + label waktu + ruler + posisi playhead, tiap tick poll. */
     private fun updatePlaybackUi() {
         if (!::btnPlayPause.isInitialized) return
         btnPlayPause.setImageResource(
@@ -398,19 +428,19 @@ class MainActivity : AppCompatActivity() {
         )
         val total = FilterGraph.totalDuration(projectManager.project)
         val cur = playheadSec()
-        tvTimeTotal.text = fmtTime(total)
-        if (!seekDragging) {
-            tvTimeCurrent.text = fmtTime(cur)
-            sbSeek.progress = if (total > 0) (cur / total * 1000).toInt().coerceIn(0, 1000) else 0
+        tvTimeLabel.text = "${fmtTime(cur)} / ${fmtTime(total)}"
+        if (::rulerView.isInitialized) {
+            rulerView.setTotalDuration(total)
+            rulerView.setScrollOffset(timelineRecycler.computeHorizontalScrollOffset())
         }
         // Playhead: x = fraksi waktu * lebar konten - offset scroll, dijepit
-        // ke lebar RecyclerView. Label track di atas tiap track (bukan kolom
-        // kiri) sehingga tidak ada offset X tambahan.
+        // ke lebar RecyclerView. Playhead kini anak FrameLayout kolom track
+        // (bukan root timeline), jadi tanpa offset kolom kiri.
         val width = timelineRecycler.width
         if (width > 0 && total > 0) {
             val range = timelineRecycler.computeHorizontalScrollRange().toDouble()
             val offset = timelineRecycler.computeHorizontalScrollOffset().toDouble()
-            val x = (cur / total * range - offset).coerceIn(0.0, (width - 3).toDouble())
+            val x = (cur / total * range - offset).coerceIn(0.0, (width - 2).toDouble())
             playhead.translationX = x.toFloat()
         }
     }

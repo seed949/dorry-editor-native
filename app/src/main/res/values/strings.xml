@@ -137,6 +137,8 @@
     <string name="background_hint">Blur background mengaburkan latar klip terpilih. Fade hitam memberi transisi gelap di awal dan akhir video.</string>
     <string name="track_video">Video</string>
     <string name="track_audio">Audio</string>
+    <string name="add_audio_row">+ Tambahkan audio</string>
+    <string name="add_text_row">+ Tambahkan teks</string>
     <string name="new_project">Proyek Baru</string>
     <string name="export">Export</string>
 </resources>

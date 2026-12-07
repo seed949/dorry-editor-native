@@ -45,7 +45,7 @@ class ClipAdapter(
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val clip = clips[position]
-        holder.tvName.text = clip.name.ifEmpty { clip.fileName }
+        holder.tvName.text = displayClipName(clip, position)
         // Lebar item proporsional durasi efektif: 26dp per detik, min 64dp.
         val eff = FilterGraph.clipEffDur(clip)
         val density = holder.itemView.resources.displayMetrics.density
@@ -54,7 +54,8 @@ class ClipAdapter(
         lp.width = wPx
         holder.itemView.layoutParams = lp
         holder.itemView.setBackgroundColor(
-            if (position == selectedIndex) 0x3326A69A else Color.TRANSPARENT
+            if (position == selectedIndex) holder.itemView.resources.getColor(R.color.accent_soft, null)
+            else Color.TRANSPARENT
         )
         holder.itemView.setOnClickListener { onSelect(position) }
 

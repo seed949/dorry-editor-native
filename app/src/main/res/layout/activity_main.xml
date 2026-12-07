@@ -1,19 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Tata letak v1.1.1 ala CapCut (lihat screenshot referensi Seed):
+     header di bawah status bar (inset diterapkan MainActivity),
+     preview 9:16 tinggi di tengah stage hitam (letterbox, tanpa stretch),
+     kontrol play di bawah preview, ruler waktu + timeline filmstrip,
+     toolbar bawah ikon+label di atas navigation bar (inset bawah). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root_layout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
     android:orientation="vertical">
 
-    <!-- Header bar -->
+    <!-- Header: X (tutup panel / keluar editor) + judul + Proyek Baru + Export -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:background="@color/panel"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="12dp"
-        android:paddingEnd="8dp">
+        android:paddingStart="4dp"
+        android:paddingEnd="12dp">
+
+        <ImageButton
+            android:id="@+id/btn_close_editor"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@android:color/transparent"
+            android:contentDescription="@string/close"
+            android:src="@android:drawable/ic_menu_close_clear_cancel"
+            android:tint="@color/text" />
 
         <TextView
             android:layout_width="0dp"
@@ -27,99 +42,245 @@
         <Button
             android:id="@+id/btn_new_project"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:backgroundTint="@color/panel2"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_btn_secondary"
             android:text="@string/new_project"
-            android:textColor="@color/text" />
+            android:textColor="@color/text"
+            android:textSize="13sp" />
 
         <Button
             android:id="@+id/btn_export"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="40dp"
             android:layout_marginStart="8dp"
-            android:backgroundTint="@color/accent"
+            android:background="@drawable/bg_btn_accent"
             android:text="@string/export"
-            android:textColor="@color/text" />
+            android:textColor="@color/text"
+            android:textSize="13sp" />
     </LinearLayout>
 
-    <!-- Pratinjau video + subtitle overlay.
-         SurfaceView mentah (bukan PlayerView): media3-ui membawa
-         WebViewSubtitleOutput sehingga dex mengandung referensi WebView. -->
+    <!-- STAGE preview: hitam penuh. Frame 9:16 (atau rasio proyek) di tengah —
+         video TIDAK PERNAH di-stretch: SurfaceView mengisi frame yang sudah
+         berasio benar, ExoPlayer SCALE_TO_FIT menambah black bar bila rasio
+         klip berbeda. Tanpa klip pun frame-nya tetap 9:16, bukan strip pipih. -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:background="#000000">
 
-        <SurfaceView
-            android:id="@+id/player_view"
+        <com.dorry.videoeditor.ui.AspectRatioFrameLayout
+            android:id="@+id/preview_frame"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_preview_frame">
 
-        <TextView
-            android:id="@+id/subtitle_overlay"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="bottom|center_horizontal"
-            android:layout_marginBottom="48dp"
-            android:background="#80000000"
-            android:paddingLeft="12dp"
-            android:paddingRight="12dp"
-            android:paddingTop="4dp"
-            android:paddingBottom="4dp"
-            android:textColor="#FFFFFF"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
+            <SurfaceView
+                android:id="@+id/player_view"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <TextView
+                android:id="@+id/subtitle_overlay"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|center_horizontal"
+                android:layout_marginBottom="24dp"
+                android:background="#80000000"
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textColor="#FFFFFF"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </com.dorry.videoeditor.ui.AspectRatioFrameLayout>
     </FrameLayout>
 
-    <!-- Bar kontrol playback (buatan sendiri, bukan PlayerView) -->
-    <LinearLayout
+    <!-- Bar kontrol playback ala CapCut: waktu di kiri, tombol play di tengah.
+         Scrub lewat ruler waktu di atas timeline (sentuh & geser). -->
+    <RelativeLayout
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:background="@color/panel"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="4dp"
-        android:paddingEnd="8dp">
-
-        <ImageButton
-            android:id="@+id/btn_play_pause"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="@android:color/transparent"
-            android:contentDescription="@string/play_result"
-            android:src="@android:drawable/ic_media_play" />
+        android:layout_height="52dp"
+        android:background="@color/panel">
 
         <TextView
-            android:id="@+id/tv_time_current"
+            android:id="@+id/tv_time_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="0:00"
+            android:layout_alignParentStart="true"
+            android:layout_centerVertical="true"
+            android:layout_marginStart="16dp"
+            android:text="0:00 / 0:00"
             android:textColor="@color/text"
             android:textSize="13sp" />
 
-        <SeekBar
-            android:id="@+id/sb_seek"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:max="1000" />
+        <ImageButton
+            android:id="@+id/btn_play_pause"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:layout_centerInParent="true"
+            android:background="@android:color/transparent"
+            android:contentDescription="@string/play_result"
+            android:src="@android:drawable/ic_media_play" />
+    </RelativeLayout>
 
-        <TextView
-            android:id="@+id/tv_time_total"
-            android:layout_width="wrap_content"
+    <!-- Ruler waktu + timeline ala CapCut -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/bg"
+        android:orientation="vertical"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp">
+
+        <!-- Ruler waktu (sentuh untuk scrub); sejajar dengan kolom track -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="24dp"
+            android:orientation="horizontal">
+
+            <View
+                android:layout_width="72dp"
+                android:layout_height="match_parent" />
+
+            <com.dorry.videoeditor.ui.TimeRulerView
+                android:id="@+id/time_ruler"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="0:00"
-            android:textColor="@color/muted"
-            android:textSize="13sp" />
+            android:orientation="horizontal">
+
+            <!-- Mini-toolbar vertikal ala CapCut (jalan pintas ke panel Audio/Teks) -->
+            <LinearLayout
+                android:layout_width="72dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingTop="4dp">
+
+                <LinearLayout
+                    android:id="@+id/mini_audio"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:src="@android:drawable/ic_btn_speak_now"
+                        android:tint="@color/muted" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/tool_audio"
+                        android:textColor="@color/muted"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/mini_text"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:src="@android:drawable/ic_menu_edit"
+                        android:tint="@color/muted" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/tool_text"
+                        android:textColor="@color/muted"
+                        android:textSize="11sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Kolom track + playhead (playhead menutupi kolom ini saja) -->
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/timeline_recycler"
+                        android:layout_width="match_parent"
+                        android:layout_height="68dp"
+                        android:background="@color/panel"
+                        android:clipToPadding="false"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp" />
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/timeline_audio_recycler"
+                        android:layout_width="match_parent"
+                        android:layout_height="40dp"
+                        android:layout_marginTop="2dp"
+                        android:background="@color/panel"
+                        android:clipToPadding="false"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp" />
+
+                    <TextView
+                        android:id="@+id/row_add_audio"
+                        android:layout_width="match_parent"
+                        android:layout_height="28dp"
+                        android:layout_marginTop="2dp"
+                        android:background="@color/panel"
+                        android:gravity="center_vertical"
+                        android:paddingStart="12dp"
+                        android:text="@string/add_audio_row"
+                        android:textColor="@color/muted"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/row_add_text"
+                        android:layout_width="match_parent"
+                        android:layout_height="28dp"
+                        android:layout_marginTop="2dp"
+                        android:background="@color/panel"
+                        android:gravity="center_vertical"
+                        android:paddingStart="12dp"
+                        android:text="@string/add_text_row"
+                        android:textColor="@color/muted"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <View
+                    android:id="@+id/playhead"
+                    android:layout_width="2dp"
+                    android:layout_height="match_parent"
+                    android:background="#FFFFFF" />
+            </FrameLayout>
+        </LinearLayout>
     </LinearLayout>
 
-    <!-- Toolbar 10 alat -->
+    <!-- Toolbar 10 alat ala CapCut: ikon + label, scroll horizontal + fading edge -->
     <HorizontalScrollView
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="64dp"
         android:background="@color/panel2"
+        android:fadingEdgeLength="16dp"
+        android:requiresFadingEdge="horizontal"
         android:scrollbars="none">
 
         <LinearLayout
@@ -127,152 +288,280 @@
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
             android:orientation="horizontal"
-            android:padding="4dp">
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp">
 
-            <Button
+            <LinearLayout
                 android:id="@+id/tool_cut"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
-                android:background="@android:color/transparent"
-                android:text="@string/tool_cut"
-                android:textColor="@color/muted" />
+                android:gravity="center"
+                android:minWidth="64dp"
+                android:orientation="vertical"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp">
 
-            <Button
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@android:drawable/ic_menu_crop"
+                    android:tint="@color/muted" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/tool_cut"
+                    android:textColor="@color/muted"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/tool_speed"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
-                android:background="@android:color/transparent"
-                android:text="@string/tool_speed"
-                android:textColor="@color/muted" />
+                android:gravity="center"
+                android:minWidth="64dp"
+                android:orientation="vertical"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp">
 
-            <Button
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@android:drawable/ic_media_ff"
+                    android:tint="@color/muted" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/tool_speed"
+                    android:textColor="@color/muted"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/tool_text"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
-                android:background="@android:color/transparent"
-                android:text="@string/tool_text"
-                android:textColor="@color/muted" />
+                android:gravity="center"
+                android:minWidth="64dp"
+                android:orientation="vertical"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp">
 
-            <Button
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@android:drawable/ic_menu_edit"
+                    android:tint="@color/muted" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/tool_text"
+                    android:textColor="@color/muted"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/tool_audio"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
-                android:background="@android:color/transparent"
-                android:text="@string/tool_audio"
-                android:textColor="@color/muted" />
+                android:gravity="center"
+                android:minWidth="64dp"
+                android:orientation="vertical"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp">
 
-            <Button
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@android:drawable/ic_btn_speak_now"
+                    android:tint="@color/muted" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/tool_audio"
+                    android:textColor="@color/muted"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/tool_filter"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
-                android:background="@android:color/transparent"
-                android:text="@string/tool_filter"
-                android:textColor="@color/muted" />
+                android:gravity="center"
+                android:minWidth="64dp"
+                android:orientation="vertical"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp">
 
-            <Button
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@android:drawable/ic_menu_gallery"
+                    android:tint="@color/muted" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/tool_filter"
+                    android:textColor="@color/muted"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/tool_effects"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
-                android:background="@android:color/transparent"
-                android:text="@string/tool_effects"
-                android:textColor="@color/muted" />
+                android:gravity="center"
+                android:minWidth="64dp"
+                android:orientation="vertical"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp">
 
-            <Button
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@android:drawable/ic_menu_slideshow"
+                    android:tint="@color/muted" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/tool_effects"
+                    android:textColor="@color/muted"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/tool_sticker"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
-                android:background="@android:color/transparent"
-                android:text="@string/tool_sticker"
-                android:textColor="@color/muted" />
+                android:gravity="center"
+                android:minWidth="64dp"
+                android:orientation="vertical"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp">
 
-            <Button
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@android:drawable/ic_menu_add"
+                    android:tint="@color/muted" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/tool_sticker"
+                    android:textColor="@color/muted"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/tool_overlay"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
-                android:background="@android:color/transparent"
-                android:text="@string/tool_overlay"
-                android:textColor="@color/muted" />
+                android:gravity="center"
+                android:minWidth="64dp"
+                android:orientation="vertical"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp">
 
-            <Button
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@android:drawable/ic_menu_agenda"
+                    android:tint="@color/muted" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/tool_overlay"
+                    android:textColor="@color/muted"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/tool_ratio"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
-                android:background="@android:color/transparent"
-                android:text="@string/tool_ratio"
-                android:textColor="@color/muted" />
+                android:gravity="center"
+                android:minWidth="64dp"
+                android:orientation="vertical"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp">
 
-            <Button
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@android:drawable/ic_menu_always_landscape_portrait"
+                    android:tint="@color/muted" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/tool_ratio"
+                    android:textColor="@color/muted"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/tool_background"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
-                android:background="@android:color/transparent"
-                android:text="@string/tool_background"
-                android:textColor="@color/muted" />
+                android:gravity="center"
+                android:minWidth="64dp"
+                android:orientation="vertical"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@android:drawable/ic_menu_view"
+                    android:tint="@color/muted" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/tool_background"
+                    android:textColor="@color/muted"
+                    android:textSize="11sp" />
+            </LinearLayout>
         </LinearLayout>
     </HorizontalScrollView>
-
-    <!-- Timeline 2 track + playhead.
-         Label track di ATAS tiap RecyclerView (bukan kolom kiri) supaya
-         hitungan X playhead bersih dari offset kolom. -->
-    <FrameLayout
-        android:id="@+id/timeline_wrap"
-        android:layout_width="match_parent"
-        android:layout_height="160dp"
-        android:background="@color/bg">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:paddingStart="8dp"
-                android:text="@string/track_video"
-                android:textColor="@color/muted"
-                android:textSize="12sp" />
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/timeline_recycler"
-                android:layout_width="match_parent"
-                android:layout_height="76dp"
-                android:background="@color/panel" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:paddingStart="8dp"
-                android:text="@string/track_audio"
-                android:textColor="@color/muted"
-                android:textSize="12sp" />
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/timeline_audio_recycler"
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:background="@color/panel" />
-        </LinearLayout>
-
-        <View
-            android:id="@+id/playhead"
-            android:layout_width="3dp"
-            android:layout_height="match_parent"
-            android:background="@color/accent" />
-    </FrameLayout>
 
     <!-- Panel alat (tersembunyi kalau tidak ada alat dipilih) -->
     <LinearLayout
         android:id="@+id/bottom_panel"
         android:layout_width="match_parent"
         android:layout_height="320dp"
-        android:background="@color/panel"
+        android:background="@drawable/bg_panel_top"
         android:orientation="vertical"
         android:visibility="gone">
 
+        <View
+            android:layout_width="36dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_drag_handle" />
+
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="40dp"
+            android:layout_height="48dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -281,7 +570,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:paddingStart="12dp"
+                android:paddingStart="16dp"
                 android:textColor="@color/text"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -289,11 +578,12 @@
             <Button
                 android:id="@+id/btn_panel_close"
                 android:layout_width="48dp"
-                android:layout_height="match_parent"
+                android:layout_height="48dp"
                 android:background="@android:color/transparent"
                 android:contentDescription="@string/close"
                 android:text="X"
-                android:textColor="@color/text" />
+                android:textColor="@color/text"
+                android:textSize="18sp" />
         </LinearLayout>
 
         <FrameLayout

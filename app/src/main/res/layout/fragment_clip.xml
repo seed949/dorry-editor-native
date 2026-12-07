@@ -8,7 +8,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="12dp">
+        android:padding="16dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -19,6 +19,7 @@
                 android:id="@+id/btnAddVideo"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 android:backgroundTint="@color/panel2"
                 android:text="@string/add_video"
@@ -28,6 +29,7 @@
                 android:id="@+id/btnAddPhoto"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
                 android:layout_weight="1"
                 android:backgroundTint="@color/panel2"
                 android:text="@string/add_photo"
@@ -157,6 +159,7 @@
                 android:id="@+id/btnSplit"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 android:backgroundTint="@color/panel2"
                 android:text="@string/split_at_playhead"
@@ -166,6 +169,7 @@
                 android:id="@+id/btnMoveUp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
                 android:backgroundTint="@color/panel2"
                 android:text="@string/move_up"
                 android:textColor="@color/text" />
@@ -174,6 +178,7 @@
                 android:id="@+id/btnMoveDown"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
                 android:backgroundTint="@color/panel2"
                 android:text="@string/move_down"
                 android:textColor="@color/text" />
@@ -183,6 +188,8 @@
             android:id="@+id/btnDeleteClip"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="16dp"
             android:backgroundTint="@color/panel2"
             android:text="@string/delete_clip"
             android:textColor="@color/text" />

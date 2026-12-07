@@ -6,5 +6,6 @@
     <color name="text">#FFFFFF</color>
     <color name="muted">#9E9E9E</color>
     <color name="accent">#00BFA5</color>
+    <color name="accent_soft">#3326A69A</color>
     <color name="border">#333333</color>
 </resources>
