@@ -92,4 +92,9 @@ dependencies {
     // terverifikasi dari versi web) hanya ada di varian GPL. Repo ini publik,
     // jadi kewajiban copyleft GPL terpenuhi lewat kode sumber terbuka.
     implementation("dev.ffmpegkit-maintained:ffmpeg-kit-full-gpl:8.1.7")
+    // POM fork FFmpegKit TIDAK mendeklarasikan smart-exception, padahal
+    // AbstractSession dkk. memakai com.arthenica.smartexception.java.Exceptions.
+    // Tanpa baris ini R8 gagal ("Missing class ... Exceptions") dan — lebih
+    // penting — kode itu crash NoClassDefFoundError saat jalan di HP.
+    implementation("com.arthenica:smart-exception-java:0.2.1")
 }
