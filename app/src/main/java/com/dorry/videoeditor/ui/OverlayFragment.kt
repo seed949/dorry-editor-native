@@ -130,7 +130,13 @@ class OverlayFragment : Fragment() {
         rv.layoutManager = LinearLayoutManager(requireContext())
         adapter = OverlayAdapter(
             emptyList(),
-            onEdit = { idx -> selectedIndex = idx; refreshEditor() },
+            onEdit = { idx ->
+                selectedIndex = idx
+                refreshEditor()
+                // Lompat preview ke awal overlay supaya overlay-nya kelihatan
+                // dan bisa langsung di-drag di preview (v1.2.0).
+                selectedItem()?.let { activity().seekPreviewTo(it.start) }
+            },
             onDelete = { idx -> deleteOverlay(idx) }
         )
         rv.adapter = adapter

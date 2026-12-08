@@ -63,7 +63,7 @@ object FilterGraph {
         return raw / sp
     }
 
-    /** Waktu mulai tiap klip di timeline (dissolve "memakan" 0.5 dtk overlap). */
+    /** Waktu mulai tiap klip di timeline (transisi xfade "memakan" 0.5 dtk overlap). */
     fun clipStartTimes(project: Project): List<Double> {
         val starts = mutableListOf<Double>()
         var t = 0.0
@@ -71,11 +71,14 @@ object FilterGraph {
             starts.add(t)
             if (i < project.clips.size - 1) {
                 val tr = c.transition
-                t += clipEffDur(c) - (if (tr == Transition.DISSOLVE) 0.5 else 0.0)
+                t += clipEffDur(c) - (if (isXfade(tr)) 0.5 else 0.0)
             }
         }
         return starts
     }
+
+    /** Transisi yang digabung dengan xfade (overlap 0.5 dtk), bukan concat. */
+    fun isXfade(tr: Transition): Boolean = tr == Transition.DISSOLVE || tr == Transition.WIPE
 
     fun totalDuration(project: Project): Double {
         if (project.clips.isEmpty()) return 0.0
@@ -237,7 +240,7 @@ object FilterGraph {
             parts.add("[$i:v]" + chain.joinToString(",") + "[$label]")
         }
 
-        // ---- 2. Gabung video: concat untuk cut/fade, xfade untuk dissolve ----
+        // ---- 2. Gabung video: concat untuk cut/fade, xfade untuk dissolve/wipe ----
         var cur = "v0"
         var acc = clipEffDur(project.clips[0])
         for (j in 1 until n) {
@@ -246,6 +249,11 @@ object FilterGraph {
             if (tr == Transition.DISSOLVE) {
                 val off = max(0.0, acc - 0.5)
                 parts.add("[$cur][v$j]xfade=transition=fade:duration=0.5:offset=${f2(off)}[vx$j]")
+                cur = "vx$j"
+                acc = acc + effJ - 0.5
+            } else if (tr == Transition.WIPE) {
+                val off = max(0.0, acc - 0.5)
+                parts.add("[$cur][v$j]xfade=transition=wipeleft:duration=0.5:offset=${f2(off)}[vx$j]")
                 cur = "vx$j"
                 acc = acc + effJ - 0.5
             } else {

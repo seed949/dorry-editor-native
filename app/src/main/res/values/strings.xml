@@ -42,6 +42,9 @@
     <string name="transition_cut">Potong</string>
     <string name="transition_fade">Hitam</string>
     <string name="transition_dissolve">Dissolve</string>
+    <string name="transition_wipe">Geser</string>
+    <string name="transition_title">Transisi antar klip</string>
+    <string name="transition_hint">Ketuk kotak di antara dua klip untuk mengganti transisi.</string>
     <string name="reverse">Reverse</string>
     <string name="freeze">Freeze</string>
     <string name="freeze_duration">Durasi freeze (detik)</string>
@@ -129,6 +132,12 @@
     <string name="tool_overlay">Overlay</string>
     <string name="tool_ratio">Rasio</string>
     <string name="tool_background">Latar</string>
+    <string name="tool_split">Bagi</string>
+    <string name="tool_duplicate">Duplikat</string>
+    <string name="toast_text_pos_saved">Posisi teks disimpan</string>
+    <string name="toast_overlay_pos_saved">Posisi overlay disimpan</string>
+    <string name="toast_drag_hint">Geser teks/overlay di preview untuk memindah posisinya</string>
+    <string name="clip_deleted">Klip dihapus</string>
 
     <string name="close">Tutup</string>
     <string name="add_sticker">Tambah Stiker</string>

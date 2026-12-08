@@ -78,7 +78,13 @@ class TextFragment : Fragment() {
         rv.layoutManager = LinearLayoutManager(requireContext())
         adapter = TextAdapter(
             emptyList(),
-            onEdit = { idx -> selectedIndex = idx; refreshEditor() },
+            onEdit = { idx ->
+                selectedIndex = idx
+                refreshEditor()
+                // Lompat preview ke awal teks supaya teksnya kelihatan dan
+                // bisa langsung di-drag di preview (v1.2.0).
+                selectedItem()?.let { activity().seekPreviewTo(it.start) }
+            },
             onDelete = { idx -> deleteText(idx) }
         )
         rv.adapter = adapter

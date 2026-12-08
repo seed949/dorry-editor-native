@@ -19,7 +19,6 @@ import com.dorry.videoeditor.export.FilterGraph
 import com.dorry.videoeditor.model.Clip
 import com.dorry.videoeditor.model.ClipType
 import java.util.Locale
-import java.util.UUID
 
 /**
  * Panel Potong: import video/foto, daftar klip, trim awal/akhir (video),
@@ -137,7 +136,9 @@ class ClipFragment : Fragment() {
         view.findViewById<Button>(R.id.btnMoveUp).setOnClickListener { moveClip(-1) }
         view.findViewById<Button>(R.id.btnMoveDown).setOnClickListener { moveClip(1) }
         view.findViewById<Button>(R.id.btnDeleteClip).setOnClickListener {
-            deleteClip(activity().selectedClipIndex)
+            activity().deleteSelectedClip()
+            refreshList()
+            refreshEditor()
         }
 
         refreshList()
@@ -206,41 +207,9 @@ class ClipFragment : Fragment() {
     }
 
     private fun splitAtPlayhead() {
-        val project = activity().projectManager.project
-        val idx = activity().selectedClipIndex
-        if (idx !in project.clips.indices) {
-            Toast.makeText(requireContext(), R.string.toast_select_clip_first, Toast.LENGTH_SHORT).show()
-            return
-        }
-        val clip = project.clips[idx]
-        if (clip.type == ClipType.IMAGE) {
-            Toast.makeText(requireContext(), R.string.toast_image_no_split, Toast.LENGTH_SHORT).show()
-            return
-        }
-        if (clip.freeze) {
-            Toast.makeText(requireContext(), R.string.toast_freeze_no_split, Toast.LENGTH_SHORT).show()
-            return
-        }
-        val starts = FilterGraph.clipStartTimes(project)
-        val playhead = activity().playheadSec()
-        val start = starts[idx]
-        val eff = FilterGraph.clipEffDur(clip)
-        val offset = playhead - start
-        if (offset <= 0.1 || offset >= eff - 0.1) {
-            Toast.makeText(requireContext(), R.string.toast_no_clip_split, Toast.LENGTH_SHORT).show()
-            return
-        }
-        val effEnd = if (clip.end > 0) clip.end else clip.mediaDuration
-        val cutPoint = clip.start + offset * clip.speed
-        val first = clip.copy(end = cutPoint)
-        val second = clip.copy(
-            id = UUID.randomUUID().toString(),
-            start = cutPoint, end = effEnd
-        )
-        project.clips[idx] = first
-        project.clips.add(idx + 1, second)
-        activity().selectedClipIndex = idx + 1
-        activity().onProjectChanged()
+        // Logika di MainActivity.splitSelectedClipAtPlayhead() (dipakai juga
+        // toolbar klip) — di sini tinggal refresh panel setelahnya.
+        activity().splitSelectedClipAtPlayhead()
         refreshList()
         refreshEditor()
     }

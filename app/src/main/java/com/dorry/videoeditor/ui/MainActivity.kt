@@ -1,11 +1,15 @@
 package com.dorry.videoeditor.ui
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -38,9 +42,12 @@ import com.dorry.videoeditor.R
 import com.dorry.videoeditor.export.Exporter
 import com.dorry.videoeditor.export.FilterGraph
 import com.dorry.videoeditor.model.ClipType
+import com.dorry.videoeditor.model.OverlayItem
 import com.dorry.videoeditor.model.ProjectManager
+import com.dorry.videoeditor.model.Transition
 import java.io.File
 import java.util.Locale
+import java.util.UUID
 
 // ---------------------------------------------------------------------------
 // MainActivity: pratinjau (Media3/ExoPlayer) + timeline 2 track + toolbar
@@ -59,7 +66,18 @@ class MainActivity : AppCompatActivity() {
     lateinit var exporter: Exporter
         private set
 
-    var selectedClipIndex: Int = 0
+    var selectedClipIndex: Int = -1
+
+    // Toolbar kontekstual ala CapCut (v1.2.0): toolbar utama vs toolbar klip.
+    private lateinit var toolbarMain: View
+    private lateinit var toolbarClip: View
+
+    // Pratinjau overlay (PiP) + drag teks/overlay di preview (v1.2.0).
+    private lateinit var overlayPreview: ImageView
+    private var draggingText = false
+    private var draggingOverlay = false
+    private val overlayBitmapCache = HashMap<String, Bitmap?>()
+    private var activeOverlayItem: OverlayItem? = null
 
     private lateinit var player: ExoPlayer
     // Pratinjau memakai SurfaceView mentah + ExoPlayer (tanpa media3-ui):
@@ -93,6 +111,7 @@ class MainActivity : AppCompatActivity() {
     private val pollRunnable = object : Runnable {
         override fun run() {
             updateSubtitle()
+            updateOverlayPreview()
             updatePlaybackUi()
             pollHandler.postDelayed(this, 200)
         }
@@ -159,6 +178,12 @@ class MainActivity : AppCompatActivity() {
         surfaceView = findViewById(R.id.player_view)
         previewFrame = findViewById(R.id.preview_frame)
         subtitleView = findViewById(R.id.subtitle_overlay)
+        overlayPreview = findViewById(R.id.overlay_preview)
+        toolbarMain = findViewById(R.id.toolbar_main)
+        toolbarClip = findViewById(R.id.toolbar_clip)
+        // Drag teks/overlay langsung di preview (v1.2.0, ala CapCut).
+        subtitleView.setOnTouchListener { v, e -> onDragText(v, e) }
+        overlayPreview.setOnTouchListener { v, e -> onDragOverlay(v, e) }
         player = ExoPlayer.Builder(this).build()
         // Fit-center, jangan pernah stretch: video menjaga aspeknya, sisa
         // ruang jadi black bar (letterbox) di dalam frame 9:16.
@@ -184,6 +209,11 @@ class MainActivity : AppCompatActivity() {
         rebuildAudioTrackAdapter()
 
         toolButtons.forEachIndexed { i, b -> b.setOnClickListener { showPanel(i) } }
+        // Toolbar klip kontekstual (v1.2.0): hanya tampil kalau ada klip dipilih.
+        findViewById<View>(R.id.tool_clip_cut).setOnClickListener { showPanel(0) }
+        findViewById<View>(R.id.tool_clip_split).setOnClickListener { splitSelectedClipAtPlayhead() }
+        findViewById<View>(R.id.tool_clip_speed).setOnClickListener { showPanel(1) }
+        findViewById<View>(R.id.tool_clip_delete).setOnClickListener { deleteSelectedClip() }
         findViewById<Button>(R.id.btn_panel_close).setOnClickListener { hidePanel() }
         findViewById<Button>(R.id.btn_export).setOnClickListener { showPanel(10) }
         findViewById<Button>(R.id.btn_new_project).setOnClickListener { confirmNewProject() }
@@ -204,6 +234,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         refreshPreview()
+        updateToolbarMode()
         pollHandler.post(pollRunnable)
     }
 
@@ -213,7 +244,7 @@ class MainActivity : AppCompatActivity() {
             .setMessage("Buang proyek sekarang dan mulai dari kosong? Media yang sudah di-import tetap tersimpan di aplikasi.")
             .setPositiveButton("Ya, baru") { _, _ ->
                 projectManager.newProject()
-                selectedClipIndex = 0
+                selectedClipIndex = -1
                 onProjectChanged()
                 Toast.makeText(this, "Proyek baru dibuat", Toast.LENGTH_SHORT).show()
             }
@@ -287,7 +318,11 @@ class MainActivity : AppCompatActivity() {
 
     /** Panggil setiap ada perubahan proyek: autosave + refresh timeline + preview. */
     fun onProjectChanged() {
+        if (selectedClipIndex >= projectManager.project.clips.size) {
+            selectedClipIndex = projectManager.project.clips.size - 1
+        }
         projectManager.autosave()
+        updateToolbarMode()
         rebuildTimelineAdapter()
         rebuildAudioTrackAdapter()
         refreshPreview()
@@ -404,14 +439,122 @@ class MainActivity : AppCompatActivity() {
         timelineAdapter = ClipAdapter(
             projectManager.project.clips,
             onSelect = { i ->
-                selectedClipIndex = i
+                // Ketuk klip yang sudah dipilih = batal pilih (toolbar kembali
+                // ke menu utama). Ketuk klip lain = pilih klip itu.
+                selectedClipIndex = if (i == selectedClipIndex) -1 else i
+                updateToolbarMode()
                 rebuildTimelineAdapter()
-                val starts = FilterGraph.clipStartTimes(projectManager.project)
-                seekPreviewTo(starts.getOrElse(i) { 0.0 })
+                if (selectedClipIndex >= 0) {
+                    val starts = FilterGraph.clipStartTimes(projectManager.project)
+                    seekPreviewTo(starts.getOrElse(i) { 0.0 })
+                }
             },
-            selectedIndex = selectedClipIndex
+            selectedIndex = selectedClipIndex,
+            onTransitionClick = { junction -> showTransitionPicker(junction) }
         )
         timelineRecycler.adapter = timelineAdapter
+        // Ketuk area kosong timeline = batal pilih klip.
+        timelineRecycler.setOnClickListener {
+            if (selectedClipIndex >= 0) {
+                selectedClipIndex = -1
+                updateToolbarMode()
+                rebuildTimelineAdapter()
+            }
+        }
+    }
+
+    /** Toolbar kontekstual ala CapCut: ada klip dipilih → alat klip saja;
+     *  tidak ada → menu utama (10 alat). */
+    fun updateToolbarMode() {
+        val clips = projectManager.project.clips
+        if (selectedClipIndex !in clips.indices) selectedClipIndex = -1
+        val clipSelected = selectedClipIndex >= 0
+        toolbarMain.visibility = if (clipSelected) View.GONE else View.VISIBLE
+        toolbarClip.visibility = if (clipSelected) View.VISIBLE else View.GONE
+    }
+
+    /** Bagi klip terpilih di posisi playhead (dipakai toolbar klip +
+     *  tombol Split di panel Potong). Logika dipindah dari ClipFragment
+     *  supaya satu sumber kebenaran. */
+    fun splitSelectedClipAtPlayhead() {
+        val project = projectManager.project
+        val idx = selectedClipIndex
+        if (idx !in project.clips.indices) {
+            showToast(getString(R.string.toast_select_clip_first))
+            return
+        }
+        val clip = project.clips[idx]
+        if (clip.type == ClipType.IMAGE) {
+            showToast(getString(R.string.toast_image_no_split))
+            return
+        }
+        if (clip.freeze) {
+            showToast(getString(R.string.toast_freeze_no_split))
+            return
+        }
+        val starts = FilterGraph.clipStartTimes(project)
+        val playhead = playheadSec()
+        val start = starts[idx]
+        val eff = FilterGraph.clipEffDur(clip)
+        val offset = playhead - start
+        if (offset <= 0.1 || offset >= eff - 0.1) {
+            showToast(getString(R.string.toast_no_clip_split))
+            return
+        }
+        val effEnd = if (clip.end > 0) clip.end else clip.mediaDuration
+        val cutPoint = clip.start + offset * clip.speed
+        val first = clip.copy(end = cutPoint)
+        val second = clip.copy(
+            id = UUID.randomUUID().toString(),
+            start = cutPoint, end = effEnd
+        )
+        project.clips[idx] = first
+        project.clips.add(idx + 1, second)
+        selectedClipIndex = idx + 1
+        onProjectChanged()
+    }
+
+    /** Hapus klip terpilih (dipakai toolbar klip + panel Potong). */
+    fun deleteSelectedClip() {
+        val clips = projectManager.project.clips
+        val idx = selectedClipIndex
+        if (idx !in clips.indices) {
+            showToast(getString(R.string.toast_select_clip_first))
+            return
+        }
+        clips.removeAt(idx)
+        if (selectedClipIndex >= clips.size) selectedClipIndex = clips.size - 1
+        onProjectChanged()
+        showToast(getString(R.string.clip_deleted))
+    }
+
+    /** Pilih transisi untuk sambungan setelah klip [junction] (kotak putih
+     *  di antara dua klip di timeline). Satu ketuk, langsung tersimpan. */
+    private fun showTransitionPicker(junction: Int) {
+        val clips = projectManager.project.clips
+        if (junction !in clips.indices || junction >= clips.size - 1) return
+        val clip = clips[junction]
+        val names = arrayOf(
+            getString(R.string.transition_cut),
+            getString(R.string.transition_fade),
+            getString(R.string.transition_dissolve),
+            getString(R.string.transition_wipe)
+        )
+        val values = arrayOf(
+            Transition.CUT, Transition.FADE, Transition.DISSOLVE, Transition.WIPE
+        )
+        val checked = values.indexOf(clip.transition).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.transition_title)
+            .setSingleChoiceItems(names, checked) { dialog, which ->
+                clip.transition = values[which]
+                projectManager.autosave()
+                rebuildTimelineAdapter()
+                refreshPreview()
+                dialog.dismiss()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun rebuildAudioTrackAdapter() {
@@ -450,10 +593,17 @@ class MainActivity : AppCompatActivity() {
         return "${s / 60}:${String.format(Locale.US, "%02d", s % 60)}"
     }
 
+    /** Subtitle aktif di waktu playhead. Kalau keyframe teks aktif, posisi
+     *  mengikuti keyframe (x0/y0 dalam % canvas) — ini yang dipakai drag
+     *  teks di preview. Kalau tidak, posisi mengikuti pilihan Bawah/Tengah/
+     *  Atas seperti dulu. Tampil juga saat dijeda (keadaan frame sekarang),
+     *  bukan hanya saat memutar. Saat teks sedang di-drag, jangan
+     *  timpa posisinya dari sini. */
     private fun updateSubtitle() {
+        if (draggingText) return
         val t = playheadSec()
         val active = projectManager.project.texts.filter { t >= it.start && t <= it.end }
-        if (active.isEmpty() || !player.isPlaying) {
+        if (active.isEmpty()) {
             subtitleView.visibility = TextView.GONE
             return
         }
@@ -461,16 +611,236 @@ class MainActivity : AppCompatActivity() {
         subtitleView.text = tx.text
         subtitleView.visibility = TextView.VISIBLE
         val lp = subtitleView.layoutParams as FrameLayout.LayoutParams
-        lp.gravity = when (tx.pos) {
-            com.dorry.videoeditor.model.TextPos.TOP -> Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            com.dorry.videoeditor.model.TextPos.CENTER -> Gravity.CENTER
-            else -> Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        val kf = tx.keyframes
+        if (kf.enabled) {
+            // Posisi bebas hasil drag: kiri-atas teks = (x0%, y0%) canvas.
+            val fw = previewFrame.width.coerceAtLeast(1)
+            val fh = previewFrame.height.coerceAtLeast(1)
+            lp.gravity = Gravity.TOP or Gravity.START
+            lp.leftMargin = (kf.x0 / 100f * fw).toInt()
+            lp.topMargin = (kf.y0 / 100f * fh).toInt()
+            lp.bottomMargin = 0
+        } else {
+            lp.gravity = when (tx.pos) {
+                com.dorry.videoeditor.model.TextPos.TOP -> Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                com.dorry.videoeditor.model.TextPos.CENTER -> Gravity.CENTER
+                else -> Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            }
+            lp.leftMargin = 0
+            lp.bottomMargin = 24
+            lp.topMargin = if (tx.pos == com.dorry.videoeditor.model.TextPos.TOP) 24 else 0
         }
-        lp.bottomMargin = 24
-        lp.topMargin = if (tx.pos == com.dorry.videoeditor.model.TextPos.TOP) 24 else 0
         subtitleView.layoutParams = lp
         val baseSp = 18f
         subtitleView.textSize = baseSp * (tx.sizePct / 5f).coerceIn(0.6f, 2.4f)
+    }
+
+    /** Overlay aktif di waktu playhead, ditampilkan di atas preview (dulu
+     *  overlay tidak tampil sama sekali di preview). Posisi mengikuti
+     *  x/y/w % item (atau keyframe kalau aktif) — sama seperti export.
+     *  Saat overlay sedang di-drag, jangan timpa posisinya dari sini. */
+    private fun updateOverlayPreview() {
+        if (draggingOverlay) return
+        val t = playheadSec()
+        val active = projectManager.project.overlays.firstOrNull { t >= it.start && t <= it.end }
+        if (active == null) {
+            overlayPreview.visibility = View.GONE
+            activeOverlayItem = null
+            return
+        }
+        val fw = previewFrame.width
+        val fh = previewFrame.height
+        if (fw <= 0 || fh <= 0) return
+        activeOverlayItem = active
+        val bmp = overlayBitmapFor(active)
+        if (bmp == null) {
+            overlayPreview.visibility = View.GONE
+            return
+        }
+        val kf = active.keyframes
+        val xPct = if (kf.enabled) kf.x0 else active.x
+        val yPct = if (kf.enabled) kf.y0 else active.y
+        val wPx = (active.w / 100f * fw).toInt().coerceAtLeast(1)
+        val hPx = (wPx.toFloat() * bmp.height / bmp.width).toInt().coerceAtLeast(1)
+        overlayPreview.setImageBitmap(bmp)
+        val lp = overlayPreview.layoutParams as FrameLayout.LayoutParams
+        lp.width = wPx
+        lp.height = hPx
+        lp.gravity = Gravity.TOP or Gravity.START
+        lp.leftMargin = (xPct / 100f * fw).toInt().coerceIn(0, maxOf(0, fw - wPx))
+        lp.topMargin = (yPct / 100f * fh).toInt().coerceIn(0, maxOf(0, fh - hPx))
+        lp.bottomMargin = 0
+        overlayPreview.layoutParams = lp
+        overlayPreview.visibility = View.VISIBLE
+    }
+
+    /** Bitmap pratinjau overlay: gambar langsung, video = frame tengah
+     *  rentangnya. Di-cache per file supaya poll 200ms tidak decode ulang. */
+    private fun overlayBitmapFor(ov: OverlayItem): Bitmap? {
+        val cached = overlayBitmapCache[ov.fileName]
+        if (cached != null) return cached
+        val file = projectManager.mediaFile(ov.fileName)
+        if (!file.exists()) return null
+        val bmp: Bitmap? = try {
+            if (ov.type == ClipType.IMAGE) {
+                BitmapFactory.decodeFile(file.absolutePath)
+            } else {
+                val retriever = MediaMetadataRetriever()
+                try {
+                    retriever.setDataSource(file.absolutePath)
+                    val mid = ((ov.start + ov.end) / 2 * 1_000_000).toLong()
+                    retriever.getFrameAtTime(mid, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                        ?: retriever.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                } finally {
+                    try { retriever.release() } catch (_: Exception) {}
+                }
+            }
+        } catch (_: Exception) {
+            null
+        }
+        // Perkecil supaya pratinjau ringan (lebar maks 720px).
+        val scaled = if (bmp != null && bmp.width > 720) {
+            val h = (720f * bmp.height / bmp.width).toInt().coerceAtLeast(1)
+            Bitmap.createScaledBitmap(bmp, 720, h, true).also { bmp.recycle() }
+        } else {
+            bmp
+        }
+        overlayBitmapCache[ov.fileName] = scaled
+        return scaled
+    }
+
+    // ---- Drag teks / overlay langsung di preview (ala CapCut) ----
+
+    private var dragStartX = 0f
+    private var dragStartY = 0f
+    private var dragViewLeft = 0
+    private var dragViewTop = 0
+    private var dragMoved = false
+
+    /** Geser subtitle di preview dengan jari. Posisi akhir disimpan ke
+     *  keyframe teks (x0=x1, y0=y1 dalam % canvas) supaya hasil export
+     *  sama persis dengan yang terlihat di preview. */
+    private fun onDragText(v: View, e: MotionEvent): Boolean {
+        val tx = projectManager.project.texts.firstOrNull {
+            val t = playheadSec(); t >= it.start && t <= it.end
+        } ?: return false
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                player.pause()
+                draggingText = true
+                dragMoved = false
+                dragStartX = e.rawX
+                dragStartY = e.rawY
+                // Pakai posisi render aktual (v.left/v.top), BUKAN margin:
+                // teks Bawah/Tengah diposisikan gravity, margin-nya 0 —
+                // kalau pakai margin, teks akan lompat ke kiri-atas saat
+                // drag mulai. Kunci gravity ke TOP|START di posisi yang sama.
+                dragViewLeft = v.left
+                dragViewTop = v.top
+                val lp = v.layoutParams as FrameLayout.LayoutParams
+                lp.gravity = Gravity.TOP or Gravity.START
+                lp.leftMargin = v.left
+                lp.topMargin = v.top
+                lp.bottomMargin = 0
+                v.layoutParams = lp
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (!draggingText) return false
+                val dx = (e.rawX - dragStartX).toInt()
+                val dy = (e.rawY - dragStartY).toInt()
+                if (kotlin.math.abs(dx) + kotlin.math.abs(dy) > 6) dragMoved = true
+                movePreviewView(v, dragViewLeft + dx, dragViewTop + dy)
+                return true
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (!draggingText) return false
+                draggingText = false
+                if (dragMoved) {
+                    val fw = previewFrame.width.coerceAtLeast(1)
+                    val fh = previewFrame.height.coerceAtLeast(1)
+                    val lp = v.layoutParams as FrameLayout.LayoutParams
+                    val xPct = (lp.leftMargin.toFloat() / fw * 100f).coerceIn(0f, 100f)
+                    val yPct = (lp.topMargin.toFloat() / fh * 100f).coerceIn(0f, 100f)
+                    val kf = tx.keyframes
+                    kf.enabled = true
+                    kf.x0 = xPct; kf.x1 = xPct
+                    kf.y0 = yPct; kf.y1 = yPct
+                    projectManager.autosave()
+                    showToast(getString(R.string.toast_text_pos_saved))
+                }
+                return true
+            }
+        }
+        return false
+    }
+
+    /** Geser overlay di preview dengan jari. Posisi akhir disimpan ke
+     *  x/y item (atau keyframe kalau keyframe overlay aktif) dalam %
+     *  canvas — sama seperti export. */
+    private fun onDragOverlay(v: View, e: MotionEvent): Boolean {
+        val ov = activeOverlayItem ?: return false
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                player.pause()
+                draggingOverlay = true
+                dragMoved = false
+                dragStartX = e.rawX
+                dragStartY = e.rawY
+                dragViewLeft = v.left
+                dragViewTop = v.top
+                val lp = v.layoutParams as FrameLayout.LayoutParams
+                lp.gravity = Gravity.TOP or Gravity.START
+                lp.leftMargin = v.left
+                lp.topMargin = v.top
+                lp.bottomMargin = 0
+                v.layoutParams = lp
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (!draggingOverlay) return false
+                val dx = (e.rawX - dragStartX).toInt()
+                val dy = (e.rawY - dragStartY).toInt()
+                if (kotlin.math.abs(dx) + kotlin.math.abs(dy) > 6) dragMoved = true
+                movePreviewView(v, dragViewLeft + dx, dragViewTop + dy)
+                return true
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (!draggingOverlay) return false
+                draggingOverlay = false
+                if (dragMoved) {
+                    val fw = previewFrame.width.coerceAtLeast(1)
+                    val fh = previewFrame.height.coerceAtLeast(1)
+                    val lp = v.layoutParams as FrameLayout.LayoutParams
+                    val xPct = (lp.leftMargin.toFloat() / fw * 100f).coerceIn(0f, 100f)
+                    val yPct = (lp.topMargin.toFloat() / fh * 100f).coerceIn(0f, 100f)
+                    val kf = ov.keyframes
+                    if (kf.enabled) {
+                        kf.x0 = xPct; kf.x1 = xPct
+                        kf.y0 = yPct; kf.y1 = yPct
+                    } else {
+                        ov.x = xPct
+                        ov.y = yPct
+                    }
+                    projectManager.autosave()
+                    showToast(getString(R.string.toast_overlay_pos_saved))
+                }
+                return true
+            }
+        }
+        return false
+    }
+
+    /** Pindah view di dalam previewFrame, dijepit ke dalam frame. */
+    private fun movePreviewView(v: View, left: Int, top: Int) {
+        val fw = previewFrame.width
+        val fh = previewFrame.height
+        val lp = v.layoutParams as FrameLayout.LayoutParams
+        lp.gravity = Gravity.TOP or Gravity.START
+        lp.leftMargin = left.coerceIn(0, maxOf(0, fw - v.width))
+        lp.topMargin = top.coerceIn(0, maxOf(0, fh - v.height))
+        lp.bottomMargin = 0
+        v.layoutParams = lp
     }
 
     private fun proxyFile(clipId: String): File =

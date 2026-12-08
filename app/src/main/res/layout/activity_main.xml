@@ -96,6 +96,13 @@
                 android:textSize="18sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
+            <ImageView
+                android:id="@+id/overlay_preview"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|start"
+                android:contentDescription="@string/tool_overlay"
+                android:visibility="gone" />
         </com.dorry.videoeditor.ui.AspectRatioFrameLayout>
     </FrameLayout>
 
@@ -283,8 +290,13 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Toolbar 10 alat ala CapCut: ikon + label, scroll horizontal + fading edge -->
+    <!-- Toolbar 10 alat ala CapCut: ikon + label, scroll horizontal + fading edge.
+         Toolbar UTAMA ini tampil kalau TIDAK ada klip dipilih. Kalau ada klip
+         dipilih, diganti toolbar_clip di bawah (alat klip saja) — lihat
+         MainActivity.updateToolbarMode(). Keduanya 64dp di slot yang sama,
+         jadi tinggi total layout tidak berubah. -->
     <HorizontalScrollView
+        android:id="@+id/toolbar_main"
         android:layout_width="match_parent"
         android:layout_height="64dp"
         android:background="@color/panel2"
@@ -546,6 +558,127 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="@string/tool_background"
+                    android:textColor="@color/muted"
+                    android:textSize="11sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <!-- Toolbar KLIP (kontekstual, gaya CapCut): tampil HANYA kalau ada klip
+         dipilih di timeline — alat yang relevan dengan klip itu saja
+         (Potong, Bagi, Kecepatan, Hapus). Kalau tidak ada klip dipilih,
+         toolbar utama di atas yang tampil. -->
+    <HorizontalScrollView
+        android:id="@+id/toolbar_clip"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:background="@color/panel2"
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:orientation="horizontal"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp">
+
+            <LinearLayout
+                android:id="@+id/tool_clip_cut"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:minWidth="64dp"
+                android:orientation="vertical"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@android:drawable/ic_menu_crop"
+                    android:tint="@color/muted" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/tool_cut"
+                    android:textColor="@color/muted"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/tool_clip_split"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:minWidth="64dp"
+                android:orientation="vertical"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@android:drawable/ic_menu_cut"
+                    android:tint="@color/muted" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/tool_split"
+                    android:textColor="@color/muted"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/tool_clip_speed"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:minWidth="64dp"
+                android:orientation="vertical"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@android:drawable/ic_media_ff"
+                    android:tint="@color/muted" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/tool_speed"
+                    android:textColor="@color/muted"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/tool_clip_delete"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:minWidth="64dp"
+                android:orientation="vertical"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@android:drawable/ic_menu_delete"
+                    android:tint="@color/muted" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/delete"
                     android:textColor="@color/muted"
                     android:textSize="11sp" />
             </LinearLayout>

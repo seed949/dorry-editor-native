@@ -13,7 +13,7 @@ import java.util.UUID
 // ---------------------------------------------------------------------------
 
 enum class ClipType { VIDEO, IMAGE }
-enum class Transition { CUT, FADE, DISSOLVE }
+enum class Transition { CUT, FADE, DISSOLVE, WIPE }
 enum class KenBurns { NONE, ZOOM_IN, ZOOM_OUT }
 enum class TextPos { BOTTOM, TOP, CENTER }
 
