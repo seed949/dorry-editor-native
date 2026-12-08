@@ -621,7 +621,7 @@
                 <ImageView
                     android:layout_width="24dp"
                     android:layout_height="24dp"
-                    android:src="@android:drawable/ic_menu_cut"
+                    android:src="@drawable/ic_split"
                     android:tint="@color/muted" />
 
                 <TextView
