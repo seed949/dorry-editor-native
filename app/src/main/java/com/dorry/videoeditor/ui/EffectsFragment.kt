@@ -55,7 +55,10 @@ class EffectsFragment : Fragment() {
         cbBlurBg = view.findViewById(R.id.cbBlurBg)
 
         spTransition.adapter = simpleAdapter(
-            listOf(getString(R.string.transition_cut), getString(R.string.transition_fade), getString(R.string.transition_dissolve))
+            listOf(
+                getString(R.string.transition_cut), getString(R.string.transition_fade),
+                getString(R.string.transition_dissolve), getString(R.string.transition_wipe)
+            )
         )
         spKenBurns.adapter = simpleAdapter(
             listOf(getString(R.string.kenburns_none), getString(R.string.kenburns_in), getString(R.string.kenburns_out))
@@ -114,7 +117,10 @@ class EffectsFragment : Fragment() {
             tvEffectsName.text = clip.name.ifEmpty { clip.fileName }
             etFreezeDur.setText(fmt(clip.freezeDur))
             spTransition.setSelection(
-                when (clip.transition) { Transition.CUT -> 0; Transition.FADE -> 1; Transition.DISSOLVE -> 2 }
+                when (clip.transition) {
+                    Transition.CUT -> 0; Transition.FADE -> 1
+                    Transition.DISSOLVE -> 2; Transition.WIPE -> 3
+                }
             )
             spKenBurns.setSelection(
                 when (clip.kenburns) { KenBurns.NONE -> 0; KenBurns.ZOOM_IN -> 1; KenBurns.ZOOM_OUT -> 2 }
@@ -134,6 +140,7 @@ class EffectsFragment : Fragment() {
         clip.transition = when (spTransition.selectedItemPosition) {
             1 -> Transition.FADE
             2 -> Transition.DISSOLVE
+            3 -> Transition.WIPE
             else -> Transition.CUT
         }
         clip.kenburns = when (spKenBurns.selectedItemPosition) {
