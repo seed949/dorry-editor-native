@@ -1,24 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Item track audio di timeline (v1.3.0: + waveform). Lebar diatur
+     adapter secara proporsional durasi audio. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="120dp"
     android:layout_height="match_parent"
     android:background="@color/panel2"
     android:orientation="vertical"
-    android:padding="4dp">
+    android:padding="2dp">
 
-    <TextView
-        android:id="@+id/tvTrackName"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="@color/text"
-        android:textSize="12sp" />
+        android:orientation="horizontal">
 
-    <TextView
-        android:id="@+id/tvTrackKind"
+        <TextView
+            android:id="@+id/tvTrackName"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/text"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/tvTrackKind"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:textColor="@color/muted"
+            android:textSize="10sp" />
+    </LinearLayout>
+
+    <com.dorry.videoeditor.ui.WaveformView
+        android:id="@+id/waveform"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textColor="@color/muted"
-        android:textSize="11sp" />
+        android:layout_height="0dp"
+        android:layout_weight="1" />
 </LinearLayout>

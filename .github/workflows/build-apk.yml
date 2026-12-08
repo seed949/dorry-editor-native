@@ -4,7 +4,7 @@
 # ./gradlew assembleRelease, apksigner verify. Tanpa NDK (ffmpeg-kit AAR
 # prebuilt). Tanda tangan release permanen (keystore CN=Seed9496) dari
 # GitHub Secrets — debug key tiap runner bikin update ditolak Android.
-# Setelah hijau, APK dirilis sebagai GitHub Release v1.2.0 supaya
+# Setelah hijau, APK dirilis sebagai GitHub Release v1.3.0 supaya
 # ada link download publik yang stabil.
 #
 # RIWAYAT VERIFY: run 47829261308 gagal di cek WebView ("GAGAL: referensi
@@ -129,13 +129,13 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish GitHub Release v1.2.0
+      - name: Publish GitHub Release v1.3.0
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           APK="app/build/outputs/apk/release/app-release.apk"
-          gh release delete "v1.2.0" -y || true
-          gh release create "v1.2.0" \
-            --title "Dorry Editor v1.2.0" \
-            --notes "Gaya CapCut v1.2.0 (dari riset YouTube CapCut 8 Des 2026): (1) Timeline filmstrip — tiap klip menampilkan beberapa frame-nya sendiri (frame tengah selalu termasuk), bukan kotak warna polos. (2) Toolbar kontekstual — kalau tidak ada klip dipilih tampil menu utama 10 alat; kalau ada klip dipilih tampil alat klip saja (Potong, Bagi, Kecepatan, Hapus). (3) Kotak transisi antar klip — kotak putih kecil di antara dua klip, ketuk untuk pilih transisi sekali ketuk (Potong/Hitam/Dissolve/Geser — Geser baru, xfade wipeleft). (4) Drag teks/overlay di preview — teks & overlay bisa digeser langsung dengan jari di preview 9:16, posisi tersimpan dan dipakai saat export; overlay kini tampil di preview (dulu tidak tampil). Perbaikan v1.1.2 tetap ada (preview 9:16, kolom track 170dp, toolbar di atas nav bar). Tetap 100% native (Kotlin, tanpa WebView, tanpa INTERNET). Import video/foto, trim/split/reorder, teks/subtitle, overlay/PiP + chroma key + keyframe, audio + rekam voiceover, filter warna, transisi, kecepatan, export MP4 720p/1080p/4K. Ditandatangani release key permanen (CN=Seed9496) — update menimpa v1.1.2 tanpa uninstall." \
+          gh release delete "v1.3.0" -y || true
+          gh release create "v1.3.0" \
+            --title "Dorry Editor v1.3.0" \
+            --notes "Gaya CapCut v1.3.0 (batch 2 dari riset YouTube CapCut 8 Des 2026): (1) Template sekali ketuk — 'Drama 60 detik' (9:16, 6 slot 10 detik + subtitle drama otomatis) dan 'Jedag-jedug' (8 slot potongan cepat + speed ramp); template mengisi timeline siap edit, slot kosong tinggal diganti klipnya (panel Potong -> Ganti dengan Video/Foto). (2) Auto caption dari deteksi jeda suara — ffmpeg silencedetect (offline, gratis) menandai segmen bicara lalu dibuat caption per segmen dengan teks placeholder '[isi teks N]' yang diedit user; BUKAN transkripsi kata-per-kata. (3) Waveform audio di timeline — bentuk gelombang tiap trek audio (decode offline MediaCodec) supaya potongan pas di beat. (4) Speed curve preset — Normal 1x, Lambat 0,5x, Cepat 2x sekali ketuk, plus Ramp Lambat->Cepat / Cepat->Lambat yang membagi klip jadi 4 segmen berkecepatan bertahap. (5) Animasi teks preset — Fade, Geser dari bawah, Pop, Ketik (per huruf), dari keyframe yang sudah ada; tampil juga di preview. Fitur v1.1.2/v1.2.0 tetap ada (preview 9:16, kolom track, toolbar kontekstual, filmstrip, kotak transisi, drag teks/overlay). Tetap 100% native (Kotlin, tanpa WebView, tanpa INTERNET). Ditandatangani release key permanen (CN=Seed9496) — update menimpa v1.2.0 tanpa uninstall." \
             "$APK"

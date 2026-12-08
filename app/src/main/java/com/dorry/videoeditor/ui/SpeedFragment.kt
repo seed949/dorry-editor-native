@@ -51,6 +51,18 @@ class SpeedFragment : Fragment() {
             }
         })
         view.findViewById<Button>(R.id.btnSaveSpeed).setOnClickListener { applyFromControls() }
+        // Preset sekali ketuk v1.3.0 (ala CapCut: preset, bukan angka).
+        view.findViewById<Button>(R.id.btnPresetNormal).setOnClickListener { applyPreset(1.0) }
+        view.findViewById<Button>(R.id.btnPresetSlow).setOnClickListener { applyPreset(0.5) }
+        view.findViewById<Button>(R.id.btnPresetFast).setOnClickListener { applyPreset(2.0) }
+        view.findViewById<Button>(R.id.btnRampUp).setOnClickListener {
+            activity().applySpeedRamp(listOf(0.5, 0.75, 1.25, 2.0))
+            refreshEditor()
+        }
+        view.findViewById<Button>(R.id.btnRampDown).setOnClickListener {
+            activity().applySpeedRamp(listOf(2.0, 1.25, 0.75, 0.5))
+            refreshEditor()
+        }
 
         refreshEditor()
     }
@@ -91,6 +103,16 @@ class SpeedFragment : Fragment() {
         val clip = selectedClip() ?: return
         if (populating) return
         clip.speed = ((sbSpeed.progress + 50) / 100.0).coerceIn(0.5, 2.0)
+        activity().onProjectChanged()
+    }
+
+    /** Preset sekali ketuk: atur kecepatan klip terpilih + simpan. */
+    private fun applyPreset(speed: Double) {
+        val clip = selectedClip() ?: return
+        clip.speed = speed
+        sbSpeed.progress = ((speed * 100).toInt() - 50).coerceIn(0, 150)
+        tvSpeedLabel.text = getString(R.string.speed) + ": " +
+            String.format(Locale.US, "%.2fx", speed)
         activity().onProjectChanged()
     }
 }

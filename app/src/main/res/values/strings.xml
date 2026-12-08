@@ -132,6 +132,7 @@
     <string name="tool_overlay">Overlay</string>
     <string name="tool_ratio">Rasio</string>
     <string name="tool_background">Latar</string>
+    <string name="tool_template">Template</string>
     <string name="tool_split">Bagi</string>
     <string name="tool_duplicate">Duplikat</string>
     <string name="toast_text_pos_saved">Posisi teks disimpan</string>
@@ -141,6 +142,48 @@
 
     <string name="close">Tutup</string>
     <string name="add_sticker">Tambah Stiker</string>
+
+    <!-- v1.3.0: Template -->
+    <string name="template_hint">Template merangkai fitur yang sudah ada jadi timeline siap edit — bukan video jadi. Pilih satu, lalu ganti slotnya dengan klipmu.</string>
+    <string name="template_drama">Drama 60 detik</string>
+    <string name="template_drama_desc">Rasio 9:16, 6 slot klip 10 detik, transisi Dissolve, subtitle gaya drama otomatis di tiap adegan.</string>
+    <string name="template_jedag">Jedag-jedug</string>
+    <string name="template_jedag_desc">Potongan cepat mengikuti beat: 8 slot pendek 0,5–1 detik dengan kecepatan selang-seling (2x / 0,5x) + transisi Potong/Geser.</string>
+    <string name="template_replace_hint">Cara pakai: ketuk slot di timeline → panel Potong → “Ganti dengan Video/Foto”. Teks “[Dialog adegan N]” / “[Beat N]” diedit di panel Teks. Ganti dulu semua slot sebelum export.</string>
+    <string name="template_confirm">Template ini akan mengganti proyek sekarang. Lanjutkan?</string>
+    <string name="template_apply">Terapkan Template</string>
+    <string name="template_applied">Template diterapkan — ganti slotnya dengan klipmu</string>
+
+    <!-- v1.3.0: Speed preset + ramp -->
+    <string name="speed_preset_label">Preset sekali ketuk</string>
+    <string name="speed_preset_normal">Normal 1x</string>
+    <string name="speed_preset_slow">Lambat 0,5x</string>
+    <string name="speed_preset_fast">Cepat 2x</string>
+    <string name="speed_ramp_up">Ramp: Lambat→Cepat</string>
+    <string name="speed_ramp_down">Ramp: Cepat→Lambat</string>
+    <string name="speed_ramp_hint">Ramp membagi klip jadi 4 segmen dengan kecepatan bertahap (0,5x → 0,75x → 1,25x → 2x atau sebaliknya). Tiap segmen jadi klip sendiri di timeline.</string>
+    <string name="speed_ramp_applied">Ramp diterapkan — klip dibagi jadi 4 segmen</string>
+
+    <!-- v1.3.0: Animasi teks preset -->
+    <string name="anim_label">Animasi masuk/keluar</string>
+    <string name="anim_none">Tanpa animasi</string>
+    <string name="anim_fade">Fade</string>
+    <string name="anim_slide_up">Geser dari bawah</string>
+    <string name="anim_pop">Pop (membesar)</string>
+    <string name="anim_typewriter">Ketik (per huruf)</string>
+
+    <!-- v1.3.0: Auto caption dari jeda suara -->
+    <string name="autocap_button">Caption Otomatis (dari jeda suara)</string>
+    <string name="autocap_hint">Gratis &amp; offline: deteksi segmen bicara dari jeda suara, lalu buat 1 caption per segmen dengan teks “[isi teks N]” yang tinggal diedit. Bukan transkripsi kata-per-kata — isinya kamu yang tulis.</string>
+    <string name="autocap_running">Mendeteksi segmen bicara…</string>
+    <string name="autocap_done">Caption dibuat: %1$d segmen — isi teksnya di panel Teks</string>
+    <string name="autocap_no_audio">Tambah musik/voiceover atau klip video bersuara dulu</string>
+    <string name="autocap_failed">Deteksi jeda suara gagal</string>
+    <string name="autocap_empty">Tidak ada segmen bicara yang terdeteksi</string>
+
+    <!-- v1.3.0: Ganti klip (slot template) -->
+    <string name="replace_video">Ganti dengan Video</string>
+    <string name="replace_photo">Ganti dengan Foto</string>
     <string name="sticker_hint">Stiker adalah gambar overlay di atas video — atur posisi &amp; ukuran di panel Overlay.</string>
     <string name="ratio_note">Rasio dipakai saat export</string>
     <string name="background_hint">Blur background mengaburkan latar klip terpilih. Fade hitam memberi transisi gelap di awal dan akhir video.</string>

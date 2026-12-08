@@ -29,6 +29,21 @@
                 android:text="@string/record_voiceover" android:backgroundTint="@color/panel2" android:textColor="@color/text" />
         </LinearLayout>
 
+        <Button
+            android:id="@+id/btnAutoCaption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/autocap_button" android:backgroundTint="@color/panel2" android:textColor="@color/text" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/autocap_hint"
+            android:textColor="@color/muted"
+            android:textSize="13sp" />
+
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvAudio"
             android:layout_width="match_parent"

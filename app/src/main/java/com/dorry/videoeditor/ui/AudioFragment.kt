@@ -1,6 +1,7 @@
 package com.dorry.videoeditor.ui
 
 import android.Manifest
+import android.media.MediaMetadataRetriever
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -15,8 +16,11 @@ import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.dorry.videoeditor.R
+import com.dorry.videoeditor.audio.SilenceCaption
 import com.dorry.videoeditor.audio.VoiceRecorder
+import com.dorry.videoeditor.model.ClipType
 import com.dorry.videoeditor.model.MusicItem
+import com.dorry.videoeditor.model.TextItem
 import java.io.File
 import java.util.Locale
 
@@ -82,6 +86,7 @@ class AudioFragment : Fragment() {
         rv.adapter = adapter
 
         view.findViewById<Button>(R.id.btnAddMusic).setOnClickListener { pickMusic.launch("audio/*") }
+        view.findViewById<Button>(R.id.btnAutoCaption).setOnClickListener { autoCaption() }
         btnRecord.setOnClickListener {
             if (recorder.isRecording) stopRecording() else {
                 requestRecordAudio.launch(Manifest.permission.RECORD_AUDIO)
@@ -115,6 +120,79 @@ class AudioFragment : Fragment() {
         if (recorder.isRecording) {
             recorder.cancel()
             updateRecordButton()
+        }
+    }
+
+    /**
+     * Auto caption v1.3.0: deteksi segmen bicara dari jeda suara
+     * (SilenceCaption, ffmpeg silencedetect) lalu buat 1 item caption
+     * per segmen dengan teks placeholder "[isi teks N]" — user yang isi
+     * teksnya di panel Teks. Sumber audio: voiceover dulu, lalu musik,
+     * lalu klip video pertama yang punya audio. BUKAN transkripsi.
+     */
+    private fun autoCaption() {
+        val pm = activity().projectManager
+        val project = pm.project
+        val music = project.music
+        val source: File? =
+            music.firstOrNull { it.kind == "voiceover" }?.let { pm.mediaFile(it.fileName) }
+                ?: music.firstOrNull()?.let { pm.mediaFile(it.fileName) }
+                ?: project.clips.firstOrNull { it.type == ClipType.VIDEO && it.hasAudio }
+                    ?.let { pm.mediaFile(it.fileName) }
+        if (source == null || !source.exists()) {
+            Toast.makeText(requireContext(), R.string.autocap_no_audio, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val durationSec = try {
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(source.absolutePath)
+                val ms = retriever.extractMetadata(
+                    MediaMetadataRetriever.METADATA_KEY_DURATION
+                )?.toLongOrNull() ?: 0L
+                ms / 1000.0
+            } finally {
+                try { retriever.release() } catch (_: Exception) {}
+            }
+        } catch (_: Exception) {
+            0.0
+        }
+        if (durationSec <= 0.0) {
+            Toast.makeText(requireContext(), R.string.autocap_no_audio, Toast.LENGTH_SHORT).show()
+            return
+        }
+        Toast.makeText(requireContext(), R.string.autocap_running, Toast.LENGTH_SHORT).show()
+        SilenceCaption.detectSegments(source, durationSec) { segments ->
+            if (!isAdded) return@detectSegments
+            if (segments == null) {
+                Toast.makeText(requireContext(), R.string.autocap_failed, Toast.LENGTH_SHORT).show()
+                return@detectSegments
+            }
+            if (segments.isEmpty()) {
+                Toast.makeText(requireContext(), R.string.autocap_empty, Toast.LENGTH_SHORT).show()
+                return@detectSegments
+            }
+            val total = com.dorry.videoeditor.export.FilterGraph.totalDuration(project)
+            segments.forEachIndexed { i, (s, e) ->
+                // Caption tidak boleh melewati durasi proyek (kalau sumber
+                // audio lebih panjang dari video).
+                val end = if (total > 0) minOf(e, total) else e
+                if (end - s < 0.3) return@forEachIndexed
+                project.texts.add(
+                    TextItem(
+                        text = "[isi teks ${i + 1}]",
+                        start = s, end = end,
+                        pos = com.dorry.videoeditor.model.TextPos.BOTTOM,
+                        sizePct = 5f, color = android.graphics.Color.WHITE
+                    )
+                )
+            }
+            activity().onProjectChanged()
+            Toast.makeText(
+                requireContext(),
+                getString(R.string.autocap_done, segments.size),
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 

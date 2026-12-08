@@ -41,6 +41,7 @@ class TextFragment : Fragment() {
     private lateinit var etKfO1: EditText
     private lateinit var spTextPos: Spinner
     private lateinit var spTextColor: Spinner
+    private lateinit var spTextAnim: Spinner
     private lateinit var sbTextSize: SeekBar
     private lateinit var tvSizeLabel: TextView
     private lateinit var cbTextKeyframe: CheckBox
@@ -70,6 +71,7 @@ class TextFragment : Fragment() {
         etKfO1 = view.findViewById(R.id.etKfO1)
         spTextPos = view.findViewById(R.id.spTextPos)
         spTextColor = view.findViewById(R.id.spTextColor)
+        spTextAnim = view.findViewById(R.id.spTextAnim)
         sbTextSize = view.findViewById(R.id.sbTextSize)
         tvSizeLabel = view.findViewById(R.id.tvSizeLabel)
         cbTextKeyframe = view.findViewById(R.id.cbTextKeyframe)
@@ -111,6 +113,15 @@ class TextFragment : Fragment() {
         )
         spTextPos.onItemSelectedListener = itemListener { applyFromControls() }
         spTextColor.onItemSelectedListener = itemListener { applyFromControls() }
+        // Animasi teks preset v1.3.0 (sekali ketuk, dari keyframe).
+        spTextAnim.adapter = simpleAdapter(
+            listOf(
+                getString(R.string.anim_none), getString(R.string.anim_fade),
+                getString(R.string.anim_slide_up), getString(R.string.anim_pop),
+                getString(R.string.anim_typewriter)
+            )
+        )
+        spTextAnim.onItemSelectedListener = itemListener { applyFromControls() }
         sbTextSize.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) {
                 if (fromUser) tvSizeLabel.text = getString(R.string.font_size) + ": ${p + 3}%"
@@ -184,6 +195,15 @@ class TextFragment : Fragment() {
             tvSizeLabel.text = getString(R.string.font_size) + ": ${item.sizePct.toInt()}%"
             val colorIdx = colors.indexOf(item.color).takeIf { it >= 0 } ?: 0
             spTextColor.setSelection(colorIdx)
+            spTextAnim.setSelection(
+                when (item.anim) {
+                    com.dorry.videoeditor.model.TextAnim.FADE -> 1
+                    com.dorry.videoeditor.model.TextAnim.SLIDE_UP -> 2
+                    com.dorry.videoeditor.model.TextAnim.POP -> 3
+                    com.dorry.videoeditor.model.TextAnim.TYPEWRITER -> 4
+                    else -> 0
+                }
+            )
             val kf = item.keyframes
             cbTextKeyframe.isChecked = kf.enabled
             rowTextKf.visibility = if (kf.enabled) View.VISIBLE else View.GONE
@@ -212,6 +232,13 @@ class TextFragment : Fragment() {
         }
         item.sizePct = (sbTextSize.progress + 3).toFloat().coerceIn(3f, 12f)
         item.color = colors.getOrElse(spTextColor.selectedItemPosition) { Color.WHITE }
+        item.anim = when (spTextAnim.selectedItemPosition) {
+            1 -> com.dorry.videoeditor.model.TextAnim.FADE
+            2 -> com.dorry.videoeditor.model.TextAnim.SLIDE_UP
+            3 -> com.dorry.videoeditor.model.TextAnim.POP
+            4 -> com.dorry.videoeditor.model.TextAnim.TYPEWRITER
+            else -> com.dorry.videoeditor.model.TextAnim.NONE
+        }
         val kf = item.keyframes
         kf.enabled = cbTextKeyframe.isChecked
         kf.x0 = parseF(etKfX0, kf.x0)

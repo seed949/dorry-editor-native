@@ -70,6 +70,12 @@ class ProjectManager(private val context: Context) {
         saveNow()
     }
 
+    /** Ganti seluruh proyek (dipakai Template v1.3.0) + simpan langsung. */
+    fun replaceProject(p: Project) {
+        project = p
+        saveNow()
+    }
+
     /**
      * Salin media dari URI (galeri/SAF) ke mediaDir. Kembalikan nama file baru.
      * @param ext ekstensi yang dipakai kalau nama asli tidak punya ekstensi

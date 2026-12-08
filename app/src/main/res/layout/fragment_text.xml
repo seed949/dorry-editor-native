@@ -120,6 +120,16 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content" android:popupBackground="@color/panel2" />
 
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/anim_label" android:textColor="@color/text" />
+
+        <Spinner
+            android:id="@+id/spTextAnim"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:popupBackground="@color/panel2" />
+
         <CheckBox
             android:id="@+id/cbTextKeyframe"
             android:layout_width="wrap_content"

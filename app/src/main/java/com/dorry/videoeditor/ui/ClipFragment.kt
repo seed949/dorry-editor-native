@@ -88,6 +88,62 @@ class ClipFragment : Fragment() {
         refreshEditor()
     }
 
+    // Ganti media klip terpilih di tempat (dipakai slot kosong template
+    // v1.3.0): durasi/trim/speed/transisi klip dipertahankan, hanya file
+    // + jenisnya yang diganti. Foto pengganti video memakai durasi lama
+    // klip foto (atau 3 dtk kalau klip lama video).
+    private val pickReplaceVideo = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val clip = selectedClip() ?: return@registerForActivityResult
+        val pm = activity().projectManager
+        val fileName = pm.importMedia(uri, "mp4")
+        if (fileName == null) {
+            Toast.makeText(requireContext(), R.string.toast_import_failed, Toast.LENGTH_SHORT).show()
+            return@registerForActivityResult
+        }
+        clip.type = ClipType.VIDEO
+        clip.fileName = fileName
+        clip.name = fileName
+        clip.start = 0.0
+        clip.end = 0.0
+        clip.mediaDuration = 0.0
+        clip.hasAudio = false
+        activity().onProjectChanged()
+        refreshList()
+        refreshEditor()
+        pm.probeMedia(fileName) { dur, hasAudio ->
+            clip.mediaDuration = dur
+            clip.hasAudio = hasAudio
+            if (clip.end <= 0.0) clip.end = dur
+            refreshList()
+            refreshEditor()
+            activity().onProjectChanged()
+        }
+    }
+
+    private val pickReplacePhoto = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val clip = selectedClip() ?: return@registerForActivityResult
+        val pm = activity().projectManager
+        val fileName = pm.importMedia(uri, "jpg")
+        if (fileName == null) {
+            Toast.makeText(requireContext(), R.string.toast_import_failed, Toast.LENGTH_SHORT).show()
+            return@registerForActivityResult
+        }
+        val oldDuration = if (clip.type == ClipType.IMAGE) clip.duration else 3.0
+        clip.type = ClipType.IMAGE
+        clip.fileName = fileName
+        clip.name = fileName
+        clip.duration = oldDuration
+        clip.start = 0.0
+        clip.end = 0.0
+        clip.mediaDuration = 0.0
+        clip.hasAudio = false
+        activity().onProjectChanged()
+        refreshList()
+        refreshEditor()
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View? = inflater.inflate(R.layout.fragment_clip, container, false)
@@ -119,6 +175,20 @@ class ClipFragment : Fragment() {
 
         view.findViewById<Button>(R.id.btnAddVideo).setOnClickListener { pickVideo.launch("video/*") }
         view.findViewById<Button>(R.id.btnAddPhoto).setOnClickListener { pickPhoto.launch("image/*") }
+        view.findViewById<Button>(R.id.btnReplaceVideo).setOnClickListener {
+            if (selectedClip() == null) {
+                Toast.makeText(requireContext(), R.string.toast_select_clip_first, Toast.LENGTH_SHORT).show()
+            } else {
+                pickReplaceVideo.launch("video/*")
+            }
+        }
+        view.findViewById<Button>(R.id.btnReplacePhoto).setOnClickListener {
+            if (selectedClip() == null) {
+                Toast.makeText(requireContext(), R.string.toast_select_clip_first, Toast.LENGTH_SHORT).show()
+            } else {
+                pickReplacePhoto.launch("image/*")
+            }
+        }
 
         // SeekBar: label ikut berubah saat digeser, nilai disimpan saat dilepas.
         sbVolume.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {

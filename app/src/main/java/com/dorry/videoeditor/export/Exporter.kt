@@ -70,14 +70,16 @@ class Exporter(private val context: Context) {
         val (w, h) = dims
 
         // 1. Render semua teks jadi PNG (ukuran mengikuti canvas target).
+        // Teks beranimasi Ketik (TYPEWRITER) dirender jadi beberapa PNG
+        // prefix (maks 20) supaya huruf muncul bertahap saat export;
+        // teks lain 1 PNG seperti dulu.
         val textDir = File(context.cacheDir, "texts").apply { mkdirs() }
         val textPngs = project.texts.mapIndexed { k, tx ->
-            val sizePx = (h * tx.sizePct / 100f).coerceAtLeast(12f)
-            TextRenderer.render(
-                tx.text, sizePx, tx.color,
-                (w * 0.92f).toInt(),
-                File(textDir, "text_$k.png")
-            )
+            if (tx.anim == com.dorry.videoeditor.model.TextAnim.TYPEWRITER) {
+                renderTypewriterPngs(tx, w, h, textDir, k)
+            } else {
+                listOf(renderOneTextPng(tx, w, h, textDir, k, 0))
+            }
         }
 
         // 2. Daftar path input sesuai urutan graph: klip, overlay, teks, musik.
@@ -100,7 +102,9 @@ class Exporter(private val context: Context) {
         project.overlays.forEachIndexed { k, ov ->
             argv.addAll(FilterGraph.inputArgsForOverlay(ov, overlayPaths[k]))
         }
-        textPngs.forEach { png -> argv.addAll(FilterGraph.inputArgsForText(png.path)) }
+        textPngs.forEach { pngList ->
+            pngList.forEach { png -> argv.addAll(FilterGraph.inputArgsForText(png.path)) }
+        }
         musicPaths.forEach { p -> argv.addAll(FilterGraph.inputArgsForMusic(p)) }
         val outArgs = FilterGraph.outputArgs(project, graph.vOut, graph.aOut, outputFile.absolutePath)
         // Ganti placeholder __FILTER__ dengan graph yang sebenarnya.
@@ -141,6 +145,36 @@ class Exporter(private val context: Context) {
                 mainHandler.post { onProgress(p) }
             }
         )
+    }
+
+    private fun renderOneTextPng(
+        tx: com.dorry.videoeditor.model.TextItem, w: Int, h: Int,
+        textDir: File, k: Int, j: Int, textOverride: String? = null
+    ): TextPng {
+        val sizePx = (h * tx.sizePct / 100f).coerceAtLeast(12f)
+        return TextRenderer.render(
+            textOverride ?: tx.text, sizePx, tx.color,
+            (w * 0.92f).toInt(),
+            File(textDir, "text_${k}_$j.png")
+        )
+    }
+
+    /**
+     * Animasi Ketik: potong teks jadi prefix-prefix yang makin panjang
+     * (maks 20 langkah, prefix terakhir = teks penuh). Prefix kosong
+     * diganti 1 spasi supaya PNG-nya tetap valid.
+     */
+    private fun renderTypewriterPngs(
+        tx: com.dorry.videoeditor.model.TextItem, w: Int, h: Int,
+        textDir: File, k: Int
+    ): List<TextPng> {
+        val full = tx.text
+        if (full.isBlank()) return listOf(renderOneTextPng(tx, w, h, textDir, k, 0))
+        val steps = minOf(full.length, 20)
+        return (1..steps).map { j ->
+            val take = ((full.length * j + steps - 1) / steps).coerceIn(1, full.length)
+            renderOneTextPng(tx, w, h, textDir, k, j, full.take(take))
+        }
     }
 
     /**

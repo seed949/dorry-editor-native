@@ -16,6 +16,10 @@ enum class ClipType { VIDEO, IMAGE }
 enum class Transition { CUT, FADE, DISSOLVE, WIPE }
 enum class KenBurns { NONE, ZOOM_IN, ZOOM_OUT }
 enum class TextPos { BOTTOM, TOP, CENTER }
+// Animasi teks preset v1.3.0 (sekali ketuk, dibangun dari keyframe yang
+// sudah ada): FADE = muncul/hilang halus, SLIDE_UP = geser dari bawah,
+// POP = membesar, TYPEWRITER = muncul per huruf (render prefix PNG).
+enum class TextAnim { NONE, FADE, SLIDE_UP, POP, TYPEWRITER }
 
 data class Keyframes(
     var enabled: Boolean = false,
@@ -130,11 +134,13 @@ data class TextItem(
     // Ukuran font sebagai % tinggi canvas
     var sizePct: Float = 5f,
     var color: Int = -1, // ARGB putih (0xFFFFFFFF)
+    var anim: TextAnim = TextAnim.NONE, // animasi masuk/keluar preset v1.3.0
     var keyframes: Keyframes = Keyframes()
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id); put("text", text); put("start", start); put("end", end)
         put("pos", pos.name); put("sizePct", sizePct.toDouble()); put("color", color)
+        put("anim", anim.name)
         put("keyframes", keyframes.toJson())
     }
 
@@ -147,6 +153,7 @@ data class TextItem(
             pos = runCatching { TextPos.valueOf(o.optString("pos", "BOTTOM")) }.getOrDefault(TextPos.BOTTOM),
             sizePct = o.optDouble("sizePct", 5.0).toFloat(),
             color = o.optInt("color", -1),
+            anim = runCatching { TextAnim.valueOf(o.optString("anim", "NONE")) }.getOrDefault(TextAnim.NONE),
             keyframes = Keyframes.fromJson(o.optJSONObject("keyframes"))
         )
     }

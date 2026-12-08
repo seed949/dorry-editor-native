@@ -4,6 +4,7 @@ import com.dorry.videoeditor.model.Clip
 import com.dorry.videoeditor.model.ClipType
 import com.dorry.videoeditor.model.KenBurns
 import com.dorry.videoeditor.model.Project
+import com.dorry.videoeditor.model.TextAnim
 import com.dorry.videoeditor.model.TextItem
 import com.dorry.videoeditor.model.TextPos
 import com.dorry.videoeditor.model.Transition
@@ -158,7 +159,8 @@ object FilterGraph {
     /**
      * @param clipPaths path file klip (urutan = urutan timeline)
      * @param overlayPaths path file overlay (urutan = project.overlays)
-     * @param textPngs PNG teks hasil render (urutan = project.texts)
+     * @param textPngs PNG teks hasil render, per item teks: 1 PNG biasa,
+     *   atau beberapa PNG prefix untuk animasi Ketik (v1.3.0)
      * @param musicPaths path file musik + voiceover (urutan = project.music)
      * @param hasAudio map index klip -> punya trek audio
      * @param noAudio true = bangun graph tanpa jalur audio sama sekali (fallback)
@@ -167,7 +169,7 @@ object FilterGraph {
         project: Project,
         clipPaths: List<String>,
         overlayPaths: List<String>,
-        textPngs: List<TextPng>,
+        textPngs: List<List<TextPng>>,
         musicPaths: List<String>,
         hasAudio: Map<Int, Boolean>,
         noAudio: Boolean = false
@@ -264,38 +266,77 @@ object FilterGraph {
         }
 
         // ---- 3. Teks (PNG) di atas video ----
+        // textPngs[k] = daftar PNG untuk teks ke-k: 1 PNG biasa, atau
+        // beberapa PNG prefix untuk animasi Ketik (tiap prefix tampil di
+        // satu segmen waktu yang sama panjang di dalam [start, end]).
+        var textInputIdx = n + overlayPaths.size
         project.texts.forEachIndexed { k, tx ->
-            val idx = n + overlayPaths.size + k
-            val stream = "t$k"
-            val png = textPngs[k]
+            val pngs = textPngs.getOrElse(k) { emptyList() }
+            if (pngs.isEmpty()) return@forEachIndexed
             val kf = tx.keyframes
-            val (px, py) = posToPx(tx.pos, w, h, png.w, png.h)
-            val xExpr: String
-            val yExpr: String
-            var opExpr: String? = null
-            if (kf.enabled) {
-                xExpr = lerpExpr(tx.start, tx.end, kf.x0 / 100.0 * w, kf.x1 / 100.0 * w)
-                yExpr = lerpExpr(tx.start, tx.end, kf.y0 / 100.0 * h, kf.y1 / 100.0 * h)
-                opExpr = lerpExpr(tx.start, tx.end, kf.o0.toDouble(), kf.o1.toDouble(), "T")
-            } else {
-                xExpr = px.toString()
-                yExpr = py.toString()
-            }
-            if (opExpr != null) {
-                // Opacity animasi pakai geq (colorchannelmixer menolak ekspresi ber-waktu).
+            val segDur = (tx.end - tx.start) / pngs.size
+            pngs.forEachIndexed { j, png ->
+                val idx = textInputIdx++
+                val stream = "t${k}_$j"
+                val (px, py) = posToPx(tx.pos, w, h, png.w, png.h)
+                val segStart = tx.start + j * segDur
+                val segEnd = if (j == pngs.size - 1) tx.end else tx.start + (j + 1) * segDur
+                var xExpr: String
+                var yExpr: String
+                var opExpr: String? = null
+                if (kf.enabled) {
+                    xExpr = lerpExpr(tx.start, tx.end, kf.x0 / 100.0 * w, kf.x1 / 100.0 * w)
+                    yExpr = lerpExpr(tx.start, tx.end, kf.y0 / 100.0 * h, kf.y1 / 100.0 * h)
+                    opExpr = lerpExpr(tx.start, tx.end, kf.o0.toDouble(), kf.o1.toDouble(), "T")
+                } else {
+                    xExpr = px.toString()
+                    yExpr = py.toString()
+                }
+                // Animasi teks preset v1.3.0 (lihat TextAnim):
+                // - FADE: opacity naik 0->1 di awal & turun 1->0 di akhir
+                //   (dikalikan keyframe opacity kalau keyframe aktif).
+                // - SLIDE_UP: y bergeser dari +80px ke posisi akhir dalam
+                //   0,5 dtk pertama; dilewati kalau keyframe aktif (keyframe
+                //   sudah mengatur y).
+                // - POP: skala PNG 0,5x -> 1x di 0,4 dtk pertama
+                //   (scale eval=frame; 't' di sini = waktu stream yang
+                //   sejajar dengan waktu timeline saat teks tampil).
+                // - TYPEWRITER: ditangani lewat PNG prefix (di atas).
+                var scaleFilter: String? = null
+                when (tx.anim) {
+                    TextAnim.FADE -> {
+                        val fd = minOf(0.5, (tx.end - tx.start) / 2.0).coerceAtLeast(0.05)
+                        val fade = "if(lt(T,${f2(tx.start + fd)}),(T-${f2(tx.start)})/${f2(fd)}," +
+                            "if(gt(T,${f2(tx.end - fd)}),(${f2(tx.end)}-T)/${f2(fd)},1))"
+                        opExpr = if (opExpr != null) "($opExpr)*($fade)" else fade
+                    }
+                    TextAnim.SLIDE_UP -> {
+                        if (!kf.enabled) {
+                            yExpr = lerpExpr(tx.start, tx.start + 0.5, py.toDouble() + 80.0, py.toDouble())
+                        }
+                    }
+                    TextAnim.POP -> {
+                        scaleFilter = "scale=w='iw*${lerpExpr(tx.start, tx.start + 0.4, 0.5, 1.0)}':h=-1:eval=frame"
+                    }
+                    else -> {}
+                }
+                val textChain = mutableListOf<String>()
+                textChain.add("format=rgba")
+                if (scaleFilter != null) textChain.add(scaleFilter)
+                if (opExpr != null) {
+                    // Opacity animasi pakai geq (colorchannelmixer menolak ekspresi ber-waktu).
+                    textChain.add(
+                        "geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='($opExpr)*255'"
+                    )
+                }
+                parts.add("[$idx:v]" + textChain.joinToString(",") + "[$stream]")
+                val out = "txt${k}_$j"
                 parts.add(
-                    "[$idx:v]format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':" +
-                        "a='($opExpr)*255'[$stream]"
+                    "[$cur][$stream]overlay=x='$xExpr':y='$yExpr':" +
+                        "enable='between(t,${f2(segStart)},${f2(segEnd)})':eof_action=pass[$out]"
                 )
-            } else {
-                parts.add("[$idx:v]format=rgba[$stream]")
+                cur = out
             }
-            val out = "txt$k"
-            parts.add(
-                "[$cur][$stream]overlay=x='$xExpr':y='$yExpr':" +
-                    "enable='between(t,${f2(tx.start)},${f2(tx.end)})':eof_action=pass[$out]"
-            )
-            cur = out
         }
 
         // ---- 4. Overlay / PiP (gambar/video) ----
@@ -399,7 +440,7 @@ object FilterGraph {
 
             // ---- 7. Musik + voiceover dicampur dengan audio klip ----
             val music = project.music
-            val audioBase = n + overlayPaths.size + textPngs.size
+            val audioBase = n + overlayPaths.size + textPngs.sumOf { it.size }
             val mixInputs = mutableListOf<String>()
             if (music.isNotEmpty()) {
                 music.forEachIndexed { k, m ->

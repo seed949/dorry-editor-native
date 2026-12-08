@@ -44,6 +44,8 @@ import com.dorry.videoeditor.export.FilterGraph
 import com.dorry.videoeditor.model.ClipType
 import com.dorry.videoeditor.model.OverlayItem
 import com.dorry.videoeditor.model.ProjectManager
+import com.dorry.videoeditor.model.Templates
+import com.dorry.videoeditor.model.TextAnim
 import com.dorry.videoeditor.model.Transition
 import java.io.File
 import java.util.Locale
@@ -51,7 +53,7 @@ import java.util.UUID
 
 // ---------------------------------------------------------------------------
 // MainActivity: pratinjau (Media3/ExoPlayer) + timeline 2 track + toolbar
-// 10 alat gaya CapCut + panel alat bawah.
+// 11 alat gaya CapCut + panel alat bawah.
 // Pratinjau bersifat "kasar" seperti versi web: memutar klip video berurutan
 // (trim + kecepatan diperhitungkan untuk posisi playhead), foto diputar
 // lewat video proxy yang dibuat sekali di cache, efek/freeze/reverse dan
@@ -117,12 +119,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // Urutan fragment = urutan toolbar (10 alat) + Export di akhir.
+    // Urutan fragment = urutan toolbar (11 alat) + Export di akhir.
     private val fragments: List<Fragment> by lazy {
         listOf(
             ClipFragment(), SpeedFragment(), TextFragment(), AudioFragment(),
             FilterFragment(), EffectsFragment(), StickerFragment(), OverlayFragment(),
-            RatioFragment(), BackgroundFragment(), ExportFragment()
+            RatioFragment(), BackgroundFragment(), TemplateFragment(), ExportFragment()
         )
     }
     private val panelTitles: List<String> by lazy {
@@ -132,6 +134,7 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.tool_filter), getString(R.string.tool_effects),
             getString(R.string.tool_sticker), getString(R.string.tool_overlay),
             getString(R.string.tool_ratio), getString(R.string.tool_background),
+            getString(R.string.tool_template),
             getString(R.string.export)
         )
     }
@@ -147,11 +150,12 @@ class MainActivity : AppCompatActivity() {
             findViewById(R.id.tool_sticker),
             findViewById(R.id.tool_overlay),
             findViewById(R.id.tool_ratio),
-            findViewById(R.id.tool_background)
+            findViewById(R.id.tool_background),
+            findViewById(R.id.tool_template)
         )
     }
     // Indeks alat yang sedang tampil di panel; -1 = panel tersembunyi.
-    // Indeks 10 (Export) bukan alat toolbar, jadi tidak ada highlight.
+    // Indeks 11 (Export) bukan alat toolbar, jadi tidak ada highlight.
     private var currentTool = -1
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -215,7 +219,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.tool_clip_speed).setOnClickListener { showPanel(1) }
         findViewById<View>(R.id.tool_clip_delete).setOnClickListener { deleteSelectedClip() }
         findViewById<Button>(R.id.btn_panel_close).setOnClickListener { hidePanel() }
-        findViewById<Button>(R.id.btn_export).setOnClickListener { showPanel(10) }
+        findViewById<Button>(R.id.btn_export).setOnClickListener { showPanel(11) }
         findViewById<Button>(R.id.btn_new_project).setOnClickListener { confirmNewProject() }
         // X di header (ala CapCut): tutup panel dulu, kalau tidak ada panel
         // yang terbuka, keluar dari editor.
@@ -464,7 +468,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Toolbar kontekstual ala CapCut: ada klip dipilih → alat klip saja;
-     *  tidak ada → menu utama (10 alat). */
+     *  tidak ada → menu utama (11 alat). */
     fun updateToolbarMode() {
         val clips = projectManager.project.clips
         if (selectedClipIndex !in clips.indices) selectedClipIndex = -1
@@ -528,6 +532,85 @@ class MainActivity : AppCompatActivity() {
         showToast(getString(R.string.clip_deleted))
     }
 
+    /** Terapkan template (v1.3.0): ganti proyek sekarang dengan timeline
+     *  template (slot kosong + teks placeholder), lalu refresh semua. */
+    fun applyTemplate(kind: String) {
+        val project = when (kind) {
+            Templates.DRAMA_60 -> Templates.drama60()
+            Templates.JEDAG_JEDUG -> Templates.jedagJedug()
+            else -> return
+        }
+        projectManager.replaceProject(project)
+        selectedClipIndex = -1
+        onProjectChanged()
+        showToast(getString(R.string.template_applied))
+    }
+
+    /** Speed ramp v1.3.0: bagi klip terpilih jadi segmen-segmen dengan
+     *  kecepatan bertahap (memakai setpts/atempo yang sudah ada — tiap
+     *  segmen jadi klip sendiri di timeline, mewarisi nama klip asli).
+     *  Segmen terakhir menyimpan transisi asli ke klip berikut;
+     *  sambungan antar segmen selalu Potong. */
+    fun applySpeedRamp(speeds: List<Double>) {
+        val project = projectManager.project
+        val idx = selectedClipIndex
+        if (idx !in project.clips.indices) {
+            showToast(getString(R.string.toast_select_clip_first))
+            return
+        }
+        val clip = project.clips[idx]
+        if (clip.freeze) {
+            showToast(getString(R.string.toast_freeze_no_split))
+            return
+        }
+        val n = speeds.size
+        if (n < 2) return
+        val parts = mutableListOf<com.dorry.videoeditor.model.Clip>()
+        when (clip.type) {
+            ClipType.VIDEO -> {
+                val rawEnd = if (clip.end > 0) clip.end else clip.mediaDuration
+                if (rawEnd - clip.start < 0.2) {
+                    showToast(getString(R.string.toast_no_clip_split))
+                    return
+                }
+                val step = (rawEnd - clip.start) / n
+                for (k in 0 until n) {
+                    parts.add(
+                        clip.copy(
+                            id = UUID.randomUUID().toString(),
+                            start = clip.start + k * step,
+                            end = clip.start + (k + 1) * step,
+                            speed = speeds[k],
+                            transition = if (k == n - 1) clip.transition else Transition.CUT
+                        )
+                    )
+                }
+            }
+            ClipType.IMAGE -> {
+                if (clip.duration < 0.2) {
+                    showToast(getString(R.string.toast_no_clip_split))
+                    return
+                }
+                val step = clip.duration / n
+                for (k in 0 until n) {
+                    parts.add(
+                        clip.copy(
+                            id = UUID.randomUUID().toString(),
+                            duration = step,
+                            speed = speeds[k],
+                            transition = if (k == n - 1) clip.transition else Transition.CUT
+                        )
+                    )
+                }
+            }
+        }
+        project.clips.removeAt(idx)
+        project.clips.addAll(idx, parts)
+        selectedClipIndex = idx
+        onProjectChanged()
+        showToast(getString(R.string.speed_ramp_applied))
+    }
+
     /** Pilih transisi untuk sambungan setelah klip [junction] (kotak putih
      *  di antara dua klip di timeline). Satu ketuk, langsung tersimpan. */
     private fun showTransitionPicker(junction: Int) {
@@ -558,7 +641,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun rebuildAudioTrackAdapter() {
-        audioTrackAdapter = AudioTrackAdapter(projectManager.project.music)
+        audioTrackAdapter = AudioTrackAdapter(
+            projectManager.project.music, projectManager.mediaDir
+        )
         timelineAudioRecycler.adapter = audioTrackAdapter
     }
 
@@ -633,6 +718,42 @@ class MainActivity : AppCompatActivity() {
         subtitleView.layoutParams = lp
         val baseSp = 18f
         subtitleView.textSize = baseSp * (tx.sizePct / 5f).coerceIn(0.6f, 2.4f)
+        // Pratinjau animasi teks preset v1.3.0 (hasil export memakai
+        // FilterGraph yang sama polanya): Fade = alpha naik/turun,
+        // Geser = naik dari bawah, Pop = membesar, Ketik = huruf muncul
+        // bertahap. Reset dulu supaya teks tanpa animasi tidak mewarisi
+        // transform teks sebelumnya.
+        val dur = (tx.end - tx.start).coerceAtLeast(0.1)
+        val rel = (t - tx.start).coerceIn(0.0, dur)
+        subtitleView.alpha = 1f
+        subtitleView.translationY = 0f
+        subtitleView.scaleX = 1f
+        subtitleView.scaleY = 1f
+        when (tx.anim) {
+            TextAnim.FADE -> {
+                val fd = minOf(0.5, dur / 2.0).coerceAtLeast(0.05)
+                val a = minOf(rel / fd, (dur - rel) / fd, 1.0).coerceIn(0.0, 1.0)
+                subtitleView.alpha = a.toFloat()
+            }
+            TextAnim.SLIDE_UP -> {
+                val p = (rel / 0.5).coerceIn(0.0, 1.0)
+                subtitleView.translationY = ((1.0 - p) * 60.0).toFloat()
+            }
+            TextAnim.POP -> {
+                val p = (rel / 0.4).coerceIn(0.0, 1.0)
+                val s = (0.5 + 0.5 * p).toFloat()
+                subtitleView.scaleX = s
+                subtitleView.scaleY = s
+            }
+            TextAnim.TYPEWRITER -> {
+                val n = tx.text.length
+                if (n > 0) {
+                    val shown = ((n * rel / dur).toInt()).coerceIn(0, n)
+                    subtitleView.text = tx.text.take(maxOf(1, shown))
+                }
+            }
+            else -> {}
+        }
     }
 
     /** Overlay aktif di waktu playhead, ditampilkan di atas preview (dulu

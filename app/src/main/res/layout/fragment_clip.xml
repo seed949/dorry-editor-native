@@ -36,6 +36,33 @@
                 android:textColor="@color/text" />
         </LinearLayout>
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnReplaceVideo"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/panel2"
+                android:text="@string/replace_video"
+                android:textColor="@color/text" />
+
+            <Button
+                android:id="@+id/btnReplacePhoto"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/panel2"
+                android:text="@string/replace_photo"
+                android:textColor="@color/text" />
+        </LinearLayout>
+
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvClips"
             android:layout_width="match_parent"
